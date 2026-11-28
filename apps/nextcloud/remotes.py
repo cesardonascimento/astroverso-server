@@ -107,18 +107,9 @@ def drop() -> None:
         ui.ok(f"/{drives.FOLDER}/{'/'.join(parts(items[index]))} saiu do Nextcloud (nada foi apagado no computador)")
 
 
-def ready() -> bool:
-    code, output = container.exec_output(nextcloud.NAME, ["php", "-m"])
-    return code == 0 and "smbclient" in output.split()
-
-
 def manage() -> None:
     if not nextcloud.installed():
         ui.fail("o Nextcloud precisa estar no ar")
-    if not ready():
-        ui.info("o Nextcloud ainda não lê pastas de outros computadores: montando a imagem com o smbclient e reiniciando (1 a 2 min)")
-        nextcloud.start()
-        nextcloud.wait_ready()
     while True:
         items = listed()
         if items:

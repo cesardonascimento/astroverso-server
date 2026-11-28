@@ -398,14 +398,6 @@ class NextcloudTest(unittest.TestCase):
         self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (0, "ok\n")
         self.assertEqual(app.remotes.probe("10.0.0.9", "Jogos", "a", "b"), "")
 
-    def test_remotes_upgrades_image(self) -> None:
-        self.host.running = {spec.name for spec in nextcloud.specs()}
-        with mock.patch.object(app.remotes, "ready", return_value=False):
-            outcome = run_in_pty(lambda: (app.remotes.manage(), self.host.calls)[1], [b"\x1b[B\x1b[B", b"\r"], columns=160)
-        self.assertEqual(outcome.code, 0, outcome.screen)
-        self.assertIn(["build", nextcloud.IMAGE, {"NEXTCLOUD_VERSION": nextcloud.VERSION}], outcome.result)
-        self.assertIn("montando a imagem com o smbclient", outcome.screen)
-
     def test_actions(self) -> None:
         self.assertEqual([(a.id, a.remote) for a in app.actions()],
                          [("summary", True), ("changes", False), ("password", False), ("repair", True), ("mailboxes", True), ("bring", False), ("drives", False), ("remotes", False), ("watch", True), ("backup-now", True), ("restore-version", False)])
