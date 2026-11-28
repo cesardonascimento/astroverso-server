@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from kit import container, disks, run, ui
+from kit import container, disks, net, run, ui
 
 from . import nextcloud
 
@@ -28,7 +28,7 @@ def choose() -> bool:
         return False
     current = {name for name, _ in nextcloud.drives()}
     ui.note(
-        f"Outros discos da máquina podem aparecer no Nextcloud de {nextcloud.admin()}, na pasta {FOLDER}, um por pasta. Os "
+        f"Outros discos da máquina podem aparecer no Nextcloud de {nextcloud.admin()}, em /{FOLDER}/{machine()}, um por pasta. Os "
         "arquivos continuam onde estão: o Nextcloud só mostra, e vê também o que outros programas gravam. O disco de "
         "fotografias aparece só para leitura (para buscar um arquivo antigo em versoes/). Esses discos não têm versões no "
         "Nextcloud: quem guarda o histórico é a fotografia."
@@ -60,12 +60,20 @@ def mounts() -> list[dict]:
     return [item for item in data if isinstance(item, dict) and str(item.get("mount_point", "")).startswith(f"/{FOLDER}/")]
 
 
+def machine() -> str:
+    return net.hostname()
+
+
+def place(name: str) -> str:
+    return f"/{FOLDER}/{machine()}/{name}"
+
+
 def local(item: dict) -> bool:
     return str(item.get("storage", "")).endswith("\\Local")
 
 
 def _create(name: str) -> dict:
-    output = nextcloud.occ("files_external:create", f"/{FOLDER}/{name}", "local", "null::null", "-c", f"datadir=/srv/{name}")
+    output = nextcloud.occ("files_external:create", place(name), "local", "null::null", "-c", f"datadir=/srv/{name}")
     found = re.search(r"(\d+)\s*$", output.strip())
     if not found:
         ui.fail(f"o Nextcloud não devolveu o número do disco {name}: {output.strip()[-200:]}")
@@ -82,13 +90,13 @@ def sync() -> None:
         nextcloud.occ("config:system:set", "files_external_allow_create_new_local", "--type=boolean", "--value=true")
     present: dict[str, dict] = {}
     for item in existing:
-        name = str(item["mount_point"]).removeprefix(f"/{FOLDER}/")
+        name = str(item["mount_point"]).rsplit("/", 1)[-1]
         datadir = str((item.get("configuration") or {}).get("datadir", ""))
-        if name in wanted and name not in present and datadir == f"/srv/{name}":
+        if name in wanted and name not in present and datadir == f"/srv/{name}" and item["mount_point"] == place(name):
             present[name] = item
         else:
             nextcloud.occ("files_external:delete", "--yes", str(item["mount_id"]))
-            ui.ok(f"{name} saiu do Nextcloud")
+            ui.ok(f"{item['mount_point']} saiu do Nextcloud")
     added: list[str] = []
     for name, readonly in wanted.items():
         if name not in present:
@@ -103,9 +111,9 @@ def sync() -> None:
             nextcloud.occ("files_external:applicable", "--remove-group", group, mount)
         for key, value in (("readonly", readonly), ("enable_sharing", True), ("filesystem_check_changes", 1), ("previews", True)):
             nextcloud.occ("files_external:option", mount, key, json.dumps(value))
-        ui.ok(f"{name} no Nextcloud de {owner}, em /{FOLDER}/{name}" + (" (só leitura)" if readonly else ""))
+        ui.ok(f"{name} no Nextcloud de {owner}, em {place(name)}" + (" (só leitura)" if readonly else ""))
     for name in added:
-        scan(name)
+        scan(f"{machine()}/{name}")
 
 
 def scan(name: str) -> None:

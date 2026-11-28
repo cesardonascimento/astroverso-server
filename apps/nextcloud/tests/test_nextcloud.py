@@ -124,6 +124,7 @@ class NextcloudTest(unittest.TestCase):
             mock.patch.object(app.drives, "run", FakeRun(self.host)),
             mock.patch.object(app.accounts, "container", self.host),
             mock.patch.object(app.remotes, "container", self.host),
+            mock.patch.object(app.drives.net, "hostname", return_value="servidor"),
             mock.patch.object(nextcloud, "run", FakeRun(self.host)),
             mock.patch.object(nextcloud, "DEFAULT_FILES", self.home / "Nextcloud"),
             mock.patch.object(nextcloud.time, "sleep"),
@@ -314,8 +315,9 @@ class NextcloudTest(unittest.TestCase):
         self._disks()
         nextcloud.save_drives([("studio", False), ("storage-vault", True)])
         listed = [{"mount_id": 3, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/velho", "configuration": {"datadir": "/srv/velho"}},
-                  {"mount_id": 4, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/studio", "configuration": {"datadir": "/srv/studio"},
+                  {"mount_id": 4, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/servidor/studio", "configuration": {"datadir": "/srv/studio"},
                    "applicable_users": ["outro"], "applicable_groups": ["admin"]},
+                  {"mount_id": 8, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/storage-vault", "configuration": {"datadir": "/srv/storage-vault"}},
                   {"mount_id": 6, "mount_point": "/Discos/estacao/jogos", "storage": "\\OCA\\Files_External\\Lib\\Storage\\SMB"},
                   {"mount_id": 5, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Outra", "configuration": {"datadir": "/x"}}]
         calls: list[tuple] = []
@@ -329,9 +331,11 @@ class NextcloudTest(unittest.TestCase):
             app.drives.sync()
         self.assertIn(("app:enable", "files_external"), calls)
         self.assertIn(("files_external:delete", "--yes", "3"), calls)
+        self.assertIn(("files_external:delete", "--yes", "8"), calls)
+        self.assertNotIn(("files_external:delete", "--yes", "4"), calls)
         self.assertNotIn(("files_external:delete", "--yes", "5"), calls)
         self.assertNotIn(("files_external:delete", "--yes", "6"), calls)
-        self.assertIn(("files_external:create", "/Discos/storage-vault", "local", "null::null", "-c", "datadir=/srv/storage-vault"), calls)
+        self.assertIn(("files_external:create", "/Discos/servidor/storage-vault", "local", "null::null", "-c", "datadir=/srv/storage-vault"), calls)
         self.assertIn(("files_external:applicable", "--add-user", "dono", "4"), calls)
         self.assertIn(("files_external:applicable", "--remove-user", "outro", "4"), calls)
         self.assertIn(("files_external:applicable", "--remove-group", "admin", "4"), calls)
@@ -371,7 +375,7 @@ class NextcloudTest(unittest.TestCase):
             tries.append(password)
             return "" if password == "certa" else app.remotes.ERRORS["13"]
 
-        keys = [b"studio\n", b"estacao\n", b"10.0.0.9\n", b"Jogos\n", b"\n", b"leitor\n", b"errada\n", b"certa\n"]
+        keys = [b"servidor\n", b"estacao\n", b"10.0.0.9\n", b"Jogos\n", b"\n", b"leitor\n", b"errada\n", b"certa\n"]
         with mock.patch.object(app.drives, "mounts", side_effect=lambda: list(mounts)), mock.patch.object(app.remotes, "probe", side_effect=probe), \
                 mock.patch.object(nextcloud, "occ_output", side_effect=occ_output), mock.patch.object(nextcloud, "occ"):
             outcome = run_in_pty(lambda: (app.remotes.add(), imported, tries)[1:], keys, columns=200)
@@ -383,7 +387,7 @@ class NextcloudTest(unittest.TestCase):
         self.assertEqual(mount["configuration"], {"host": "10.0.0.9", "share": "Jogos", "root": "", "domain": "", "user": "leitor", "password": "certa"})
         self.assertIs(mount["options"]["readonly"], True)
         self.assertEqual(mount["applicable_users"], ["dono"])
-        self.assertIn("já existe um disco studio em /Discos", outcome.screen)
+        self.assertIn("/Discos/servidor é desta máquina", outcome.screen)
         self.assertIn("recusou o usuário ou a senha", outcome.screen)
         self.assertNotIn("certa", outcome.screen)
         self.assertIn("catalogando estacao/Jogos", outcome.screen)

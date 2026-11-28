@@ -151,7 +151,7 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
   (`podman unshare chown 33:33`), sem armazenamento externo para eles. A ação "Trazer uma pasta
   para o Nextcloud" move uma pasta para os arquivos de um usuário e roda o `files:scan` só dela. A instalação para
   sem o disco, e a verificação avisa quando ele some.
-- **Outros discos** (`drives.py`, decisão do usuário): os outros discos montados aparecem em `/Discos/<disco>` só para o
+- **Outros discos** (`drives.py`, decisão do usuário): os outros discos montados aparecem em `/Discos/<hostname>/<disco>` só para o
   administrador, por armazenamento externo Local (`files_external`), montados nos containers em `/srv/<disco>` sem `z`
   (o `context=` do `fstab` já põe o rótulo; reetiquetar o disco inteiro seria lento). O disco de fotografias entra só
   leitura (montagem `ro` + `readonly`). A verificação reinicia o Nextcloud quando um disco voltou depois do container

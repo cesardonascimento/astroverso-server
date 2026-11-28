@@ -190,7 +190,7 @@ def summary() -> None:
         ["Pasta dos arquivos", str(nextcloud.files())],
         ["Espaço", nextcloud.free_space(nextcloud.files())],
         ["Outros discos", ", ".join(f"{name} (só leitura)" if readonly else name for name, readonly in nextcloud.drives())
-         + f" · em /{drives.FOLDER}" if nextcloud.drives() else "-"],
+         + f" · em /{drives.FOLDER}/{drives.machine()}" if nextcloud.drives() else "-"],
     ]
     if state:
         shares = ["/".join(remotes.parts(item)) for item in remotes.listed()]
@@ -219,7 +219,7 @@ def collect(previous: watch.State) -> dict[str, watch.Problem]:
         return found
     for name in drives.missing():
         found[f"drive:{name}"] = watch.Problem("aviso", f"Disco {name} indisponível no Nextcloud",
-                                               f"/{drives.FOLDER}/{name} aparece vazia no Nextcloud até o disco voltar.")
+                                               f"{drives.place(name)} aparece vazia no Nextcloud até o disco voltar.")
     state = nextcloud.status()
     if state.get("maintenance"):
         found["maintenance"] = watch.Problem("aviso", "Nextcloud em manutenção", "Ninguém consegue usar o Nextcloud até sair da manutenção.")

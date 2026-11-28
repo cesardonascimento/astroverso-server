@@ -40,8 +40,8 @@ def probe(host: str, share: str, user: str, password: str, domain: str = "") -> 
 
 def _machine(value: str) -> str:
     name = validate.name(value)
-    if name in {disk.name for disk in drives.candidates()} | {name for name, _ in nextcloud.drives()}:
-        raise ValueError(f"já existe um disco {name} em /{drives.FOLDER}: use outro nome")
+    if name == drives.machine():
+        raise ValueError(f"/{drives.FOLDER}/{name} é desta máquina (Discos no Nextcloud): use o nome do outro computador")
     return name
 
 

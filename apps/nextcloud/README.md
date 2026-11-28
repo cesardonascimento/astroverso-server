@@ -28,7 +28,7 @@ systemd), e o cron depois do Nextcloud.
 | Usuário administrador (só na primeira vez) | `astroverso` |
 | Senha do administrador (só na primeira vez) | sem padrão; se o Nextcloud recusar (curta, comum ou vazada), pede de novo |
 | Qual é o disco do Nextcloud? (só na primeira vez) | Um disco do app `disks` (menos os de fotografias) ou o disco do sistema. O Nextcloud assume o disco: os arquivos ficam em `/srv/<disco>/nextcloud` (criada se faltar; vazia ou a de um Nextcloud anterior), e o resto do disco fica como está, para trazer depois com **Trazer uma pasta para o Nextcloud**. No disco do sistema, `~/Nextcloud`. Sem disco de dados montado, não pergunta |
-| Quais discos mostrar no Nextcloud? | Nenhum. Os outros discos montados do app `disks` (menos o do próprio Nextcloud), para aparecerem em `/Discos` (veja "Outros discos") |
+| Quais discos mostrar no Nextcloud? | Nenhum. Os outros discos montados do app `disks` (menos o do próprio Nextcloud), para aparecerem em `/Discos/<nome-da-máquina>` (veja "Outros discos") |
 
 1. Gera a senha do banco e uma senha inicial do administrador em `~/.astroverso/nextcloud/secrets/`, lidas pelos
    containers por arquivo (`*_FILE`): nunca vão para o `.env` nem para argumentos de comando.
@@ -66,8 +66,8 @@ Nextcloud.
 
 ## Outros discos
 
-Os outros discos da máquina aparecem no Nextcloud do administrador, na pasta `/Discos`, um por pasta (ex.:
-`/Discos/studio`), pelo **armazenamento externo do tipo Local** (app `files_external` do Nextcloud). Os arquivos ficam
+Os outros discos da máquina aparecem no Nextcloud do administrador em `/Discos/<nome-da-máquina>/<disco>` (o nome da
+máquina é o hostname), ao lado das pastas de outros computadores (`/Discos/<computador>/<nome>`), pelo **armazenamento externo do tipo Local** (app `files_external` do Nextcloud). Os arquivos ficam
 onde estão e continuam sendo usados por outros programas: o Nextcloud confere o disco a cada acesso.
 
 - Cada disco escolhido é montado nos containers `astroverso-nextcloud` e `-cron` em `/srv/<disco>`, sem reetiquetar
@@ -80,7 +80,8 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 - Sem versões do Nextcloud nesses discos (só a lixeira): o histórico é o da fotografia. Pastas com muitos arquivos
   demoram mais para abrir que as da raiz.
 - A escolha fica em `DRIVES` no `.env` do app (entra no backup). A ação **Discos no Nextcloud** muda a escolha: refaz os
-  containers e acerta os registros; registros em `/Discos` que não foram escolhidos são apagados.
+  containers e acerta os registros; discos locais em `/Discos` que não foram escolhidos (ou num caminho antigo) são apagados e
+  recriados no lugar certo, sem tocar nos arquivos.
 - **Pastas de outros computadores** (`remotes.py`): uma pasta compartilhada de outro computador da casa (SMB, ex.: os
   HDs de um PC com Windows) aparece em `/Discos/<computador>/<nome>`, só leitura e só do administrador. A conexão é
   testada antes de salvar (um script PHP com o `smbclient`, a senha por variável de ambiente), e o cadastro vai pelo
@@ -99,7 +100,7 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | `~/.astroverso/nextcloud/` (`html/`, `db/`, `secrets/`, `apache.conf`, `.env`) | O código e a configuração do Nextcloud, o banco, as senhas e as respostas da instalação |
 | `/srv/<disco>/nextcloud` (ou `~/Nextcloud`), do `www-data` do container | Os arquivos de todos os usuários do Nextcloud |
 | Imagem local `localhost/astroverso-nextcloud` (a oficial + `smbclient`) | Ler pastas compartilhadas de outros computadores (SMB) |
-| Os outros discos escolhidos montados nos containers em `/srv/<disco>` (o de fotografias só leitura), o app `files_external` ligado e um armazenamento externo por disco em `/Discos/<disco>`, só do administrador | Ver e usar os outros discos da máquina pelo Nextcloud (veja "Outros discos") |
+| Os outros discos escolhidos montados nos containers em `/srv/<disco>` (o de fotografias só leitura), o app `files_external` ligado e um armazenamento externo por disco em `/Discos/<nome-da-máquina>/<disco>`, só do administrador | Ver e usar os outros discos da máquina pelo Nextcloud (veja "Outros discos") |
 | `~/.astroverso/routes/nextcloud.json` | O endereço publicado para o Caddy |
 | Unidades do usuário `astroverso-nextcloud-mailboxes.path` e `.service` (perguntada, padrão sim) | Quando uma caixa de e-mail é publicada ou retirada, a conta no Nextcloud Mail é criada, atualizada ou apagada na hora (`astroverso nextcloud action mailboxes`) |
 | Unidades do usuário `astroverso-nextcloud-watch.timer` e `.service` (perguntada, padrão sim, em **Mudanças no sistema**) | A cada hora, confere o Nextcloud e avisa no Discord quando algo quebra e quando volta ao normal |
@@ -124,7 +125,7 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | Verificar agora | Roda a verificação de hora em hora na hora |
 | Trazer uma pasta para o Nextcloud | Move uma pasta da máquina para os arquivos de um usuário e a cataloga (veja "Os arquivos num disco") |
 | Pastas de outros computadores | Adiciona (testando a conexão) ou remove pastas compartilhadas de outros computadores em `/Discos/<computador>/<nome>` (veja "Outros discos") |
-| Discos no Nextcloud | Escolhe os outros discos que aparecem em `/Discos`, refaz os containers e acerta os registros (veja "Outros discos") |
+| Discos no Nextcloud | Escolhe os outros discos que aparecem em `/Discos/<nome-da-máquina>`, refaz os containers e acerta os registros (veja "Outros discos") |
 | Fazer backup agora / Restaurar uma versão | Backup da configuração na hora (também no Discord) e restauração de uma versão guardada no vault (app `vault`), com uma cópia "antes-da-restauracao" |
 
 ## Verificação de hora em hora
