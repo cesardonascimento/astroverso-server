@@ -23,7 +23,7 @@ O usuário não entra no grupo de administradores e não aparece na tela de logi
 1. No Explorador de Arquivos, botão direito na pasta (ou no próprio HD, ex.: `E:\`) → **Propriedades** → aba
    **Compartilhamento** → **Compartilhamento Avançado...**.
 2. Marque **Compartilhar esta pasta** e dê um **nome do compartilhamento** sem espaços (ex.: `Jogos`). É esse nome que
-   o instalador pergunta.
+   aparece na lista do instalador.
 3. **Permissões** → remova **Todos** → **Adicionar...** → `nextcloud` → **OK** → deixe só **Leitura** marcada.
 4. **OK** até fechar. Na aba **Segurança** da mesma janela, confira que `nextcloud` (ou o grupo **Usuários**) tem
    **Leitura e execução**; se não tiver, **Editar...** → **Adicionar...** → `nextcloud` → **Leitura e execução**.
@@ -51,12 +51,13 @@ mudar depois de um reinício do roteador.
 ## 5. No Astroverso
 
 `astroverso` → **nextcloud** → **Pastas de outros computadores** → **Adicionar**, com o nome do computador, o IP, o
-nome do compartilhamento, o usuário `nextcloud` e a senha. O instalador testa a conexão antes de salvar.
+usuário `nextcloud` e a senha. O instalador entra no computador, lista as pastas compartilhadas para você escolher e
+testa a leitura antes de salvar.
 
 | Mensagem | O que conferir |
 |---|---|
 | recusou o usuário ou a senha | O usuário `nextcloud` e a senha; a permissão de **Leitura** no compartilhamento |
-| não tem esse compartilhamento | O nome do compartilhamento (passo 2) |
+| não compartilha nenhuma pasta | O compartilhamento (passo 2) |
 | não respondeu | O computador ligado, o IP e a rede como **Privada** (passo 3) |
 
 Com o computador desligado, a pasta fica indisponível no Nextcloud até ele voltar; nada é apagado.

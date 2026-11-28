@@ -83,8 +83,9 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
   containers e acerta os registros; discos locais em `/Discos` que não foram escolhidos (ou num caminho antigo) são apagados e
   recriados no lugar certo, sem tocar nos arquivos.
 - **Pastas de outros computadores** (`remotes.py`): uma pasta compartilhada de outro computador da casa (SMB, ex.: os
-  HDs de um PC com Windows) aparece em `/Discos/<computador>/<nome>`, só leitura e só do administrador. A conexão é
-  testada antes de salvar (um script PHP com o `smbclient`, a senha por variável de ambiente), e o cadastro vai pelo
+  HDs de um PC com Windows) aparece em `/Discos/<computador>/<nome>`, só leitura e só do administrador. Com o usuário e
+  a senha, a ação lista as pastas compartilhadas do computador para escolher e testa a leitura antes de salvar (um
+  script PHP com o `smbclient`, a senha por variável de ambiente), e o cadastro vai pelo
   `occ files_external:import -` com o JSON pela entrada padrão (a senha nunca em argumento). A senha fica no banco do
   Nextcloud, criptografada por ele, e por isso entra no backup do banco (criptografado pelo vault). Com o computador
   desligado, a pasta fica indisponível, sem aviso. O passo no Windows está em [windows.md](docs/windows.md).

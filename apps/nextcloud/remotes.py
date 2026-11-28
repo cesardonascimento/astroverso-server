@@ -28,14 +28,14 @@ def parts(item: dict) -> tuple[str, str]:
     return machine, name
 
 
-def probe(host: str, share: str, user: str, password: str, domain: str = "") -> str:
-    env = {"ASTROVERSO_HOST": host, "ASTROVERSO_SHARE": share, "ASTROVERSO_USER": user, "ASTROVERSO_SECRET": password,
-           "ASTROVERSO_DOMAIN": domain}
+def probe(host: str, user: str, password: str, share: str = "") -> tuple[str, list[str]]:
+    env = {"ASTROVERSO_HOST": host, "ASTROVERSO_SHARE": share, "ASTROVERSO_USER": user, "ASTROVERSO_SECRET": password}
     code, output = container.exec_output(nextcloud.NAME, ["php"], user="www-data", env=env, input=PROBE.read_text(), timeout=60)
-    if code == 0 and output.strip().endswith("ok"):
-        return ""
-    errno = output.strip().rsplit(" ", 1)[-1] if output.strip() else ""
-    return ERRORS.get(errno, f"falhou ({output.strip()[-200:] or code})")
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if code == 0 and "ok" in lines:
+        return "", lines[lines.index("ok") + 1:]
+    errno = lines[-1].rsplit(" ", 1)[-1] if lines else ""
+    return ERRORS.get(errno, f"falhou ({output.strip()[-200:] or code})"), []
 
 
 def _machine(value: str) -> str:
@@ -67,21 +67,29 @@ def add() -> None:
     ui.link("compartilhar a pasta no Windows", docs.link(DOCS / "windows.md"))
     machine = ui.ask("nome do computador (a pasta no Nextcloud)", validate=_machine)
     host = ui.ask("endereço do computador na rede (IP)", validate=validate.ipv4)
-    share = ui.ask("nome do compartilhamento", validate=_folder)
-    name = ui.ask("nome da pasta no Nextcloud", default=share, validate=_folder)
-    if any(parts(item) == (machine, name) for item in listed()):
-        ui.fail(f"já existe /{drives.FOLDER}/{machine}/{name}")
-    user = ui.ask("usuário do compartilhamento", validate=_required)
+    user = ui.ask(f"usuário do Windows em {machine}", validate=_required)
     for attempt in range(3):
         password = ui.secret(f"senha de {user} em {machine}", confirm=False)
-        problem = probe(host, share, user, password)
+        problem, shares = probe(host, user, password)
         if not problem:
             break
-        ui.warn(f"{problem}")
-        if problem.startswith(("o computador não", "o computador recusou a conexão", "não há caminho")):
+        ui.warn(problem)
+        if problem != ERRORS["13"]:
             ui.fail("confira o computador e tente de novo")
     else:
         ui.fail("o computador não aceitou o usuário e a senha")
+    if not shares:
+        ui.fail(f"{machine} não compartilha nenhuma pasta: compartilhe o HD no Windows (veja o guia acima) e tente de novo")
+    index = ui.menu(f"Qual pasta compartilhada de {machine}?", shares + ["Voltar"])
+    if index >= len(shares):
+        return
+    share = shares[index]
+    problem, _ = probe(host, user, password, share)
+    if problem:
+        ui.fail(f"{share}: {problem} (confira a permissão de leitura de {user} nessa pasta)")
+    name = ui.ask("nome da pasta no Nextcloud", default=share, validate=_folder)
+    if any(parts(item) == (machine, name) for item in listed()):
+        ui.fail(f"já existe /{drives.FOLDER}/{machine}/{name}")
     mount = {
         "mount_point": f"/{drives.FOLDER}/{machine}/{name}", "storage": SMB, "authentication_type": "password::password",
         "configuration": {"host": host, "share": share, "root": "", "domain": "", "user": user, "password": password},

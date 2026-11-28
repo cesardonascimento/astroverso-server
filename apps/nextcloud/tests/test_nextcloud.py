@@ -371,17 +371,20 @@ class NextcloudTest(unittest.TestCase):
                 mounts.extend({**item, "mount_id": 7} for item in json.loads(input))
             return 0, ""
 
-        def probe(host, share, user, password, domain=""):
+        def probe(host, user, password, share=""):
             tries.append(password)
-            return "" if password == "certa" else app.remotes.ERRORS["13"]
+            if password != "certa":
+                return app.remotes.ERRORS["13"], []
+            return "", [] if share else ["Fotos", "Jogos"]
 
-        keys = [b"servidor\n", b"estacao\n", b"10.0.0.9\n", b"Jogos\n", b"\n", b"leitor\n", b"errada\n", b"certa\n"]
+        keys = [b"servidor\n", b"estacao\n", b"10.0.0.9\n", b"leitor\n", b"errada\n", b"certa\n", b"\x1b[B", b"\r", b"\n"]
         with mock.patch.object(app.drives, "mounts", side_effect=lambda: list(mounts)), mock.patch.object(app.remotes, "probe", side_effect=probe), \
                 mock.patch.object(nextcloud, "occ_output", side_effect=occ_output), mock.patch.object(nextcloud, "occ"):
             outcome = run_in_pty(lambda: (app.remotes.add(), imported, tries)[1:], keys, columns=200)
         self.assertEqual(outcome.code, 0, outcome.screen)
         mount, = outcome.result[0]
-        self.assertEqual(outcome.result[1], ["errada", "certa"])
+        self.assertEqual(outcome.result[1], ["errada", "certa", "certa"])
+        self.assertIn("Qual pasta compartilhada de estacao?", outcome.screen)
         self.assertEqual(mount["mount_point"], "/Discos/estacao/Jogos")
         self.assertEqual(mount["storage"], app.remotes.SMB)
         self.assertEqual(mount["configuration"], {"host": "10.0.0.9", "share": "Jogos", "root": "", "domain": "", "user": "leitor", "password": "certa"})
@@ -394,9 +397,9 @@ class NextcloudTest(unittest.TestCase):
 
     def test_remotes_probe_errors(self) -> None:
         self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (1, "erro 110\n")
-        self.assertIn("não respondeu", app.remotes.probe("10.0.0.9", "Jogos", "a", "b"))
-        self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (0, "ok\n")
-        self.assertEqual(app.remotes.probe("10.0.0.9", "Jogos", "a", "b"), "")
+        self.assertIn("não respondeu", app.remotes.probe("10.0.0.9", "a", "b")[0])
+        self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (0, "ok\nFotos\nJogos\n")
+        self.assertEqual(app.remotes.probe("10.0.0.9", "a", "b"), ("", ["Fotos", "Jogos"]))
 
     def test_actions(self) -> None:
         self.assertEqual([(a.id, a.remote) for a in app.actions()],
