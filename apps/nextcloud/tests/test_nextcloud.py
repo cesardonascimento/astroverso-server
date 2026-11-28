@@ -328,6 +328,7 @@ class NextcloudTest(unittest.TestCase):
         self.assertIn(("files_external:option", "9", "readonly", "true"), calls)
         self.assertIn(("files_external:option", "4", "readonly", "false"), calls)
         self.assertLess(calls.index(("files_external:applicable", "--add-user", "dono", "9")), calls.index(("files_external:option", "9", "readonly", "true")))
+        self.assertEqual([call for call in self.host.calls if call[0] == "cmd"], [("cmd", "podman", "exec", "-d")])
 
     def test_drives_heal_and_missing(self) -> None:
         srv, _ = self._disks()

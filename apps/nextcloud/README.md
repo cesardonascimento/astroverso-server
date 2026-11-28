@@ -68,7 +68,8 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 
 - Cada disco escolhido é montado nos containers `astroverso-nextcloud` e `-cron` em `/srv/<disco>`, sem reetiquetar
   (os discos já montam com o rótulo de container do SELinux), e registrado pelo `occ files_external:create`, só para o
-  administrador (`files_external:applicable`). Os donos não mudam: o app `disks` já dá acesso ao `www-data` do container
+  administrador (`files_external:applicable`). Um disco novo é catalogado em segundo plano (`podman exec -d ... occ files:scan` só da pasta
+  dele), para o Nextcloud mostrar o tamanho e achar os arquivos na busca. Os donos não mudam: o app `disks` já dá acesso ao `www-data` do container
   por ACL.
 - **O disco de fotografias entra só para leitura**, na montagem (`ro`) e no Nextcloud (`readonly`): serve para buscar um
   arquivo antigo em `atual/` ou `versoes/`, e nada grava nele.

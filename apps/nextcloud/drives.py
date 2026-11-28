@@ -85,7 +85,10 @@ def sync() -> None:
         else:
             nextcloud.occ("files_external:delete", "--yes", str(item["mount_id"]))
             ui.ok(f"{name} saiu do Nextcloud")
+    added: list[str] = []
     for name, readonly in wanted.items():
+        if name not in present:
+            added.append(name)
         item = present.get(name) or _create(name)
         mount, owner = str(item["mount_id"]), nextcloud.admin()
         if owner not in (item.get("applicable_users") or []):
@@ -97,6 +100,14 @@ def sync() -> None:
         for key, value in (("readonly", readonly), ("enable_sharing", True), ("filesystem_check_changes", 1), ("previews", True)):
             nextcloud.occ("files_external:option", mount, key, json.dumps(value))
         ui.ok(f"{name} no Nextcloud de {owner}, em /{FOLDER}/{name}" + (" (só leitura)" if readonly else ""))
+    for name in added:
+        scan(name)
+
+
+def scan(name: str) -> None:
+    run.cmd(["podman", "exec", "-d", "-u", "www-data", nextcloud.NAME, "php", "occ", "files:scan",
+             f"--path=/{nextcloud.admin()}/files/{FOLDER}/{name}"])
+    ui.info(f"catalogando {name} em segundo plano: o tamanho aparece no Nextcloud quando terminar (minutos, num disco cheio)")
 
 
 def forget() -> None:
