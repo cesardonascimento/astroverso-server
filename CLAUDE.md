@@ -156,6 +156,10 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
   (o `context=` do `fstab` já põe o rótulo; reetiquetar o disco inteiro seria lento). O disco de fotografias entra só
   leitura (montagem `ro` + `readonly`). A verificação reinicia o Nextcloud quando um disco voltou depois do container
   (o `st_dev` dentro e fora difere).
+- **Pastas de outros computadores** (`remotes.py`, decisão do usuário): compartilhamentos SMB de outros PCs da casa em
+  `/Discos/<computador>/<nome>`, sempre só leitura. A imagem é local (`nextcloud.Containerfile`: a oficial + extensão
+  `smbclient` do PHP; o nome leva o resumo do arquivo). Senha só por variável de ambiente (teste) e pela entrada padrão
+  (`files_external:import -`). O Nextcloud aqui é cliente: não é pasta na rede servida pela máquina.
 - Senhas por arquivo (`*_FILE`) em `~/.astroverso/nextcloud/secrets/` (`644` dentro de pasta `700`: o Postgres lê
   como outro usuário do container). A senha do administrador entra por `occ user:resetpassword --password-from-env`.
 - `backup`/`restore` implementados (dump SQL + `config/`), mandados pelo `kit.vault`.

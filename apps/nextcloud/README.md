@@ -7,10 +7,14 @@ celular e no computador.
 
 | Container | Imagem | Para quê |
 |---|---|---|
-| `astroverso-nextcloud` | `nextcloud:<versão>-apache` | O Nextcloud (PHP + Apache), na porta 80 só da rede dos containers |
+| `astroverso-nextcloud` | `localhost/astroverso-nextcloud` (a oficial `nextcloud:<versão>-apache` + `smbclient`) | O Nextcloud (PHP + Apache), na porta 80 só da rede dos containers |
 | `astroverso-nextcloud-db` | `postgres:<versão>-alpine` | Banco de dados |
 | `astroverso-nextcloud-redis` | `valkey/valkey:<versão>-alpine` | Cache e travas de arquivo, sem gravar nada em disco |
 | `astroverso-nextcloud-cron` | a mesma do Nextcloud (`/cron.sh`) | Tarefas em segundo plano a cada 5 minutos |
+
+A imagem do Nextcloud é montada na máquina (`nextcloud.Containerfile`) a partir da oficial, com a extensão `smbclient`
+do PHP, que o armazenamento externo SMB precisa para ler pastas de outros computadores. O nome leva a versão e um
+resumo do arquivo: mudou o arquivo, a imagem é montada de novo na próxima instalação.
 
 Versões fixadas em `nextcloud.py`. O Nextcloud só sobe uma versão principal por vez (ex.: da 35 para a 36): ao trocar
 a versão no código, suba uma principal por reinstalação. O Nextcloud sobe depois do banco e do cache (`Requires` do
@@ -77,6 +81,12 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
   demoram mais para abrir que as da raiz.
 - A escolha fica em `DRIVES` no `.env` do app (entra no backup). A ação **Discos no Nextcloud** muda a escolha: refaz os
   containers e acerta os registros; registros em `/Discos` que não foram escolhidos são apagados.
+- **Pastas de outros computadores** (`remotes.py`): uma pasta compartilhada de outro computador da casa (SMB, ex.: os
+  HDs de um PC com Windows) aparece em `/Discos/<computador>/<nome>`, só leitura e só do administrador. A conexão é
+  testada antes de salvar (um script PHP com o `smbclient`, a senha por variável de ambiente), e o cadastro vai pelo
+  `occ files_external:import -` com o JSON pela entrada padrão (a senha nunca em argumento). A senha fica no banco do
+  Nextcloud, criptografada por ele, e por isso entra no backup do banco (criptografado pelo vault). Com o computador
+  desligado, a pasta fica indisponível, sem aviso. O passo no Windows está em [windows.md](docs/windows.md).
 - Um disco que volta depois que o container subiu (gaveta USB, resgate) não aparece dentro dele: a verificação de hora
   em hora compara o disco dentro e fora do container e reinicia o Nextcloud quando eles diferem.
 
@@ -88,6 +98,7 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | 4 containers por Quadlet (tabela acima), na rede `astroverso`, sem porta aberta na máquina | O Nextcloud e o que ele precisa; o Caddy chega no `astroverso-nextcloud` pelo nome |
 | `~/.astroverso/nextcloud/` (`html/`, `db/`, `secrets/`, `apache.conf`, `.env`) | O código e a configuração do Nextcloud, o banco, as senhas e as respostas da instalação |
 | `/srv/<disco>/nextcloud` (ou `~/Nextcloud`), do `www-data` do container | Os arquivos de todos os usuários do Nextcloud |
+| Imagem local `localhost/astroverso-nextcloud` (a oficial + `smbclient`) | Ler pastas compartilhadas de outros computadores (SMB) |
 | Os outros discos escolhidos montados nos containers em `/srv/<disco>` (o de fotografias só leitura), o app `files_external` ligado e um armazenamento externo por disco em `/Discos/<disco>`, só do administrador | Ver e usar os outros discos da máquina pelo Nextcloud (veja "Outros discos") |
 | `~/.astroverso/routes/nextcloud.json` | O endereço publicado para o Caddy |
 | Unidades do usuário `astroverso-nextcloud-mailboxes.path` e `.service` (perguntada, padrão sim) | Quando uma caixa de e-mail é publicada ou retirada, a conta no Nextcloud Mail é criada, atualizada ou apagada na hora (`astroverso nextcloud action mailboxes`) |
@@ -99,6 +110,7 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | Passo | Por quê | Como fazer |
 |---|---|---|
 | Conectar o celular, o computador, a agenda e os contatos | Os apps do Nextcloud e o CalDAV/CardDAV ficam nos aparelhos | [apps.md](docs/apps.md) |
+| Compartilhar uma pasta do Windows (usuário só de leitura, rede privada, IP fixo) | Para a pasta aparecer em `/Discos/<computador>/<nome>` | [windows.md](docs/windows.md) |
 
 ## Ações
 
@@ -111,6 +123,7 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | Reparar o Nextcloud | Índices do banco, reparos e a reverificação dos arquivos (`occ files:scan --all`), útil depois de copiar arquivos por fora. Também no Discord, com confirmação |
 | Verificar agora | Roda a verificação de hora em hora na hora |
 | Trazer uma pasta para o Nextcloud | Move uma pasta da máquina para os arquivos de um usuário e a cataloga (veja "Os arquivos num disco") |
+| Pastas de outros computadores | Adiciona (testando a conexão) ou remove pastas compartilhadas de outros computadores em `/Discos/<computador>/<nome>` (veja "Outros discos") |
 | Discos no Nextcloud | Escolhe os outros discos que aparecem em `/Discos`, refaz os containers e acerta os registros (veja "Outros discos") |
 | Fazer backup agora / Restaurar uma versão | Backup da configuração na hora (também no Discord) e restauração de uma versão guardada no vault (app `vault`), com uma cópia "antes-da-restauracao" |
 
@@ -144,7 +157,7 @@ usuários não entram: ficam protegidos pela fotografia do disco (app `disks`).
 
 ## Remover
 
-Desfaz a verificação, apaga os registros de `/Discos`, remove os containers e as imagens, retira o endereço do Caddy e apaga `~/.astroverso/nextcloud`.
+Desfaz a verificação, apaga os registros de `/Discos` (discos e pastas de outros computadores), remove os containers e as imagens, retira o endereço do Caddy e apaga `~/.astroverso/nextcloud`.
 A pasta dos arquivos só é apagada se você confirmar (padrão não), e só se for mesmo uma pasta de dados do Nextcloud.
 
 Testes: `python3 -m unittest discover -s apps/nextcloud/tests`.

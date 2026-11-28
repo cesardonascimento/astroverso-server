@@ -49,6 +49,12 @@ class FakeHost:
         self.record("remove", name)
         self.running.discard(name)
 
+    def pull(self, image):
+        self.record("pull", image)
+
+    def build(self, image, file, args=None):
+        self.record("build", image, args)
+
     def remove_image(self, image):
         self.record("remove_image", image)
 
@@ -59,7 +65,7 @@ class FakeHost:
         self.record("exec", *args[2:])
         return ""
 
-    def exec_output(self, name, args, user="", env=None):
+    def exec_output(self, name, args, user="", env=None, input=None, timeout=None):
         command = args[2:]
         if command[0] == "status":
             return 0, json.dumps({"installed": True, "maintenance": self.maintenance, "versionstring": "35.0.3"})
@@ -117,6 +123,7 @@ class NextcloudTest(unittest.TestCase):
             mock.patch.object(app.drives, "container", self.host),
             mock.patch.object(app.drives, "run", FakeRun(self.host)),
             mock.patch.object(app.accounts, "container", self.host),
+            mock.patch.object(app.remotes, "container", self.host),
             mock.patch.object(nextcloud, "run", FakeRun(self.host)),
             mock.patch.object(nextcloud, "DEFAULT_FILES", self.home / "Nextcloud"),
             mock.patch.object(nextcloud.time, "sleep"),
@@ -154,6 +161,8 @@ class NextcloudTest(unittest.TestCase):
         calls = [tuple(call) for call in outcome.result]
         self.assertEqual([call[1] for call in calls if call[0] == "start"], [nextcloud.DB, nextcloud.REDIS, nextcloud.NAME, nextcloud.CRON])
         self.assertIn(("start", nextcloud.NAME, 1500), calls)
+        self.assertIn(("build", nextcloud.IMAGE, {"NEXTCLOUD_VERSION": nextcloud.VERSION}), calls)
+        self.assertLess(calls.index(("pull", nextcloud.BASE_IMAGE)), calls.index(("build", nextcloud.IMAGE, {"NEXTCLOUD_VERSION": nextcloud.VERSION})))
         self.assertEqual([call for call in calls if call[0] == "password"], [
             ("password", "astroverso", "curta"), ("password", "astroverso", "Senha-boa-e-longa-2026")])
         self.assertIn(("exec", "config:system:set", "trusted_proxies", "0", "--value", "10.89.0.0/24"), calls)
@@ -198,7 +207,7 @@ class NextcloudTest(unittest.TestCase):
         self.assertEqual(outcome.code, 0, outcome.screen)
         calls = [tuple(call) for call in outcome.result]
         self.assertEqual([call[1] for call in calls if call[0] == "remove"], [nextcloud.CRON, nextcloud.NAME, nextcloud.REDIS, nextcloud.DB])
-        self.assertEqual([call[1] for call in calls if call[0] == "remove_image"], [nextcloud.DB_IMAGE, nextcloud.REDIS_IMAGE, nextcloud.IMAGE])
+        self.assertEqual([call[1] for call in calls if call[0] == "remove_image"], [nextcloud.DB_IMAGE, nextcloud.REDIS_IMAGE, nextcloud.IMAGE, nextcloud.BASE_IMAGE])
         self.assertIn("a pasta dos arquivos ficou", outcome.screen)
         self.assertTrue((self.home / "Nextcloud").exists())
         self.assertFalse((routes.folder() / "nextcloud.json").exists())
@@ -304,10 +313,11 @@ class NextcloudTest(unittest.TestCase):
     def test_drives_sync(self) -> None:
         self._disks()
         nextcloud.save_drives([("studio", False), ("storage-vault", True)])
-        listed = [{"mount_id": 3, "mount_point": "/Discos/velho", "configuration": {"datadir": "/srv/velho"}},
-                  {"mount_id": 4, "mount_point": "/Discos/studio", "configuration": {"datadir": "/srv/studio"},
+        listed = [{"mount_id": 3, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/velho", "configuration": {"datadir": "/srv/velho"}},
+                  {"mount_id": 4, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Discos/studio", "configuration": {"datadir": "/srv/studio"},
                    "applicable_users": ["outro"], "applicable_groups": ["admin"]},
-                  {"mount_id": 5, "mount_point": "/Outra", "configuration": {"datadir": "/x"}}]
+                  {"mount_id": 6, "mount_point": "/Discos/estacao/jogos", "storage": "\\OCA\\Files_External\\Lib\\Storage\\SMB"},
+                  {"mount_id": 5, "storage": "\\OC\\Files\\Storage\\Local", "mount_point": "/Outra", "configuration": {"datadir": "/x"}}]
         calls: list[tuple] = []
 
         def occ(*args):
@@ -320,6 +330,7 @@ class NextcloudTest(unittest.TestCase):
         self.assertIn(("app:enable", "files_external"), calls)
         self.assertIn(("files_external:delete", "--yes", "3"), calls)
         self.assertNotIn(("files_external:delete", "--yes", "5"), calls)
+        self.assertNotIn(("files_external:delete", "--yes", "6"), calls)
         self.assertIn(("files_external:create", "/Discos/storage-vault", "local", "null::null", "-c", "datadir=/srv/storage-vault"), calls)
         self.assertIn(("files_external:applicable", "--add-user", "dono", "4"), calls)
         self.assertIn(("files_external:applicable", "--remove-user", "outro", "4"), calls)
@@ -343,9 +354,57 @@ class NextcloudTest(unittest.TestCase):
         with mock.patch.object(disks, "responds", return_value=False), mock.patch.object(app.disks, "available", return_value=True):
             self.assertIn("drive:studio", app.collect({}))
 
+    def test_remotes_add(self) -> None:
+        config.save("nextcloud", {"FILES": str(self.home / "Nextcloud"), "ADMIN_USER": "dono"})
+        nextcloud.save_drives([("studio", False)])
+        mounts: list[dict] = []
+        imported: list = []
+        tries: list[str] = []
+
+        def occ_output(*args, env=None, input=None):
+            if args[0] == "files_external:import":
+                imported.extend(json.loads(input))
+                mounts.extend({**item, "mount_id": 7} for item in json.loads(input))
+            return 0, ""
+
+        def probe(host, share, user, password, domain=""):
+            tries.append(password)
+            return "" if password == "certa" else app.remotes.ERRORS["13"]
+
+        keys = [b"studio\n", b"estacao\n", b"10.0.0.9\n", b"Jogos\n", b"\n", b"leitor\n", b"errada\n", b"certa\n"]
+        with mock.patch.object(app.drives, "mounts", side_effect=lambda: list(mounts)), mock.patch.object(app.remotes, "probe", side_effect=probe), \
+                mock.patch.object(nextcloud, "occ_output", side_effect=occ_output), mock.patch.object(nextcloud, "occ"):
+            outcome = run_in_pty(lambda: (app.remotes.add(), imported, tries)[1:], keys, columns=200)
+        self.assertEqual(outcome.code, 0, outcome.screen)
+        mount, = outcome.result[0]
+        self.assertEqual(outcome.result[1], ["errada", "certa"])
+        self.assertEqual(mount["mount_point"], "/Discos/estacao/Jogos")
+        self.assertEqual(mount["storage"], app.remotes.SMB)
+        self.assertEqual(mount["configuration"], {"host": "10.0.0.9", "share": "Jogos", "root": "", "domain": "", "user": "leitor", "password": "certa"})
+        self.assertIs(mount["options"]["readonly"], True)
+        self.assertEqual(mount["applicable_users"], ["dono"])
+        self.assertIn("já existe um disco studio em /Discos", outcome.screen)
+        self.assertIn("recusou o usuário ou a senha", outcome.screen)
+        self.assertNotIn("certa", outcome.screen)
+        self.assertIn("catalogando estacao/Jogos", outcome.screen)
+
+    def test_remotes_probe_errors(self) -> None:
+        self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (1, "erro 110\n")
+        self.assertIn("não respondeu", app.remotes.probe("10.0.0.9", "Jogos", "a", "b"))
+        self.host.exec_output = lambda name, args, user="", env=None, input=None, timeout=None: (0, "ok\n")
+        self.assertEqual(app.remotes.probe("10.0.0.9", "Jogos", "a", "b"), "")
+
+    def test_remotes_upgrades_image(self) -> None:
+        self.host.running = {spec.name for spec in nextcloud.specs()}
+        with mock.patch.object(app.remotes, "ready", return_value=False):
+            outcome = run_in_pty(lambda: (app.remotes.manage(), self.host.calls)[1], [b"\x1b[B\x1b[B", b"\r"], columns=160)
+        self.assertEqual(outcome.code, 0, outcome.screen)
+        self.assertIn(["build", nextcloud.IMAGE, {"NEXTCLOUD_VERSION": nextcloud.VERSION}], outcome.result)
+        self.assertIn("montando a imagem com o smbclient", outcome.screen)
+
     def test_actions(self) -> None:
         self.assertEqual([(a.id, a.remote) for a in app.actions()],
-                         [("summary", True), ("changes", False), ("password", False), ("repair", True), ("mailboxes", True), ("bring", False), ("drives", False), ("watch", True), ("backup-now", True), ("restore-version", False)])
+                         [("summary", True), ("changes", False), ("password", False), ("repair", True), ("mailboxes", True), ("bring", False), ("drives", False), ("remotes", False), ("watch", True), ("backup-now", True), ("restore-version", False)])
         self.assertEqual([item.id for item in app.items()][-1], "backup")
 
 

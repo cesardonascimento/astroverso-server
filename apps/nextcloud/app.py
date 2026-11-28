@@ -8,7 +8,7 @@ from kit import vault
 from kit import changes, config, container, disks, docs, folders, routes, ui, validate, watch
 from kit.app import Action
 
-from . import accounts, drives
+from . import accounts, drives, remotes
 from . import backup as copies
 from . import nextcloud
 
@@ -193,6 +193,8 @@ def summary() -> None:
          + f" · em /{drives.FOLDER}" if nextcloud.drives() else "-"],
     ]
     if state:
+        shares = ["/".join(remotes.parts(item)) for item in remotes.listed()]
+        rows.append(["Outros computadores", ", ".join(shares) + " (só leitura)" if shares else "-"])
         cron = nextcloud.last_cron()
         rows.append(["Tarefas em segundo plano", ui.good(f"última às {cron}") if cron else ui.pending("ainda não rodaram")])
         errors = nextcloud.checks()
@@ -274,6 +276,7 @@ def actions() -> list[Action]:
         Action("mailboxes", "Atualizar as contas de e-mail", accounts.sync, remote=True),
         Action("bring", "Trazer uma pasta para o Nextcloud", bring_folder),
         Action("drives", "Discos no Nextcloud", choose_drives),
+        Action("remotes", "Pastas de outros computadores", remotes.manage),
         Action("watch", "Verificar agora (e avisar no Discord)", check, remote=True),
         Action("backup-now", "Fazer backup agora", lambda: vault.run_backup(APP, backup), remote=True),
         Action("restore-version", "Restaurar uma versão", lambda: vault.restore(APP, backup, restore)),

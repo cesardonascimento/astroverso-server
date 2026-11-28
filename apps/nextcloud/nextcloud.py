@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import secrets
@@ -16,7 +17,10 @@ NAME = "astroverso-nextcloud"
 DB = f"{NAME}-db"
 REDIS = f"{NAME}-redis"
 CRON = f"{NAME}-cron"
-IMAGE = "docker.io/library/nextcloud:35.0.3-apache"
+VERSION = "35.0.3"
+BASE_IMAGE = f"docker.io/library/nextcloud:{VERSION}-apache"
+CONTAINERFILE = Path(__file__).with_name("nextcloud.Containerfile")
+IMAGE = f"localhost/astroverso-nextcloud:{VERSION}-{hashlib.sha256(CONTAINERFILE.read_bytes()).hexdigest()[:12]}"
 DB_IMAGE = "docker.io/library/postgres:18.7-alpine"
 REDIS_IMAGE = "docker.io/valkey/valkey:9.1.4-alpine"
 WWW = 33
@@ -139,8 +143,8 @@ def occ(*args: str) -> str:
     return container.exec(NAME, ["php", "occ", *args], user="www-data")
 
 
-def occ_output(*args: str, env: dict[str, str] | None = None) -> tuple[int, str]:
-    return container.exec_output(NAME, ["php", "occ", *args], user="www-data", env=env)
+def occ_output(*args: str, env: dict[str, str] | None = None, input: str | None = None) -> tuple[int, str]:
+    return container.exec_output(NAME, ["php", "occ", *args], user="www-data", env=env, input=input)
 
 
 def status() -> dict:
@@ -262,7 +266,13 @@ def tune(address: str, first: bool) -> None:
         ui.ok("banco conferido")
 
 
+def build() -> None:
+    container.pull(BASE_IMAGE)
+    container.build(IMAGE, CONTAINERFILE, {"NEXTCLOUD_VERSION": VERSION})
+
+
 def start() -> None:
+    build()
     for spec in specs():
         container.start(spec, timeout=1500 if spec.name == NAME else 180)
 
@@ -274,7 +284,7 @@ def publish(address: str) -> None:
 def remove_containers(images: bool = True) -> None:
     for spec in reversed(specs()):
         container.remove(spec.name)
-    for image in dict.fromkeys(spec.image for spec in specs()) if images else ():
+    for image in [*dict.fromkeys(spec.image for spec in specs()), BASE_IMAGE] if images else ():
         container.remove_image(image)
 
 

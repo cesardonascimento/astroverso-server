@@ -49,7 +49,7 @@ def choose() -> bool:
     return True
 
 
-def _mounts() -> list[dict]:
+def mounts() -> list[dict]:
     code, output = nextcloud.occ_output("files_external:list", "--output=json")
     if code != 0 or "[" not in output:
         return []
@@ -58,6 +58,10 @@ def _mounts() -> list[dict]:
     except ValueError:
         return []
     return [item for item in data if isinstance(item, dict) and str(item.get("mount_point", "")).startswith(f"/{FOLDER}/")]
+
+
+def local(item: dict) -> bool:
+    return str(item.get("storage", "")).endswith("\\Local")
 
 
 def _create(name: str) -> dict:
@@ -70,7 +74,7 @@ def _create(name: str) -> dict:
 
 def sync() -> None:
     wanted = dict(nextcloud.drives())
-    existing = _mounts()
+    existing = [item for item in mounts() if local(item)]
     if not wanted and not existing:
         return
     if wanted:
@@ -111,7 +115,7 @@ def scan(name: str) -> None:
 
 
 def forget() -> None:
-    for item in _mounts():
+    for item in mounts():
         nextcloud.occ("files_external:delete", "--yes", str(item["mount_id"]))
 
 
