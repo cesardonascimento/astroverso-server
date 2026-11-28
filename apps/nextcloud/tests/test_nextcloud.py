@@ -360,8 +360,7 @@ class NextcloudTest(unittest.TestCase):
 
     def test_remotes_add(self) -> None:
         config.save("nextcloud", {"FILES": str(self.home / "Nextcloud"), "ADMIN_USER": "dono"})
-        nextcloud.save_drives([("studio", False)])
-        mounts: list[dict] = []
+        mounts: list[dict] = [{"mount_id": 3, "mount_point": "/Discos/estacao/Antigos", "storage": app.remotes.SMB}]
         imported: list = []
         tries: list[str] = []
 
@@ -372,26 +371,27 @@ class NextcloudTest(unittest.TestCase):
             return 0, ""
 
         def probe(host, user, password, share=""):
-            tries.append(password)
-            if password != "certa":
+            tries.append(f"{password}:{share}")
+            if password != "certa" or share == "Fotos":
                 return app.remotes.ERRORS["13"], []
-            return "", [] if share else ["Fotos", "Jogos"]
+            return "", [] if share else ["Antigos", "Fotos", "Jogos", "Musicas"]
 
-        keys = [b"servidor\n", b"estacao\n", b"10.0.0.9\n", b"leitor\n", b"errada\n", b"certa\n", b"\x1b[B", b"\r", b"\n"]
+        keys = [b"servidor\n", b"estacao\n", b"10.0.0.9\n", b"leitor\n", b"errada\n", b"certa\n", b" ", b"\x1b[B", b"\x1b[B", b"\x1b[B", b" ", b"\r"]
         with mock.patch.object(app.drives, "mounts", side_effect=lambda: list(mounts)), mock.patch.object(app.remotes, "probe", side_effect=probe), \
                 mock.patch.object(nextcloud, "occ_output", side_effect=occ_output), mock.patch.object(nextcloud, "occ"):
             outcome = run_in_pty(lambda: (app.remotes.add(), imported, tries)[1:], keys, columns=200)
         self.assertEqual(outcome.code, 0, outcome.screen)
+        self.assertEqual(outcome.result[1], ["errada:", "certa:", "certa:Fotos", "certa:Jogos"])
         mount, = outcome.result[0]
-        self.assertEqual(outcome.result[1], ["errada", "certa", "certa"])
-        self.assertIn("Qual pasta compartilhada de estacao?", outcome.screen)
         self.assertEqual(mount["mount_point"], "/Discos/estacao/Jogos")
         self.assertEqual(mount["storage"], app.remotes.SMB)
         self.assertEqual(mount["configuration"], {"host": "10.0.0.9", "share": "Jogos", "root": "", "domain": "", "user": "leitor", "password": "certa"})
         self.assertIs(mount["options"]["readonly"], True)
         self.assertEqual(mount["applicable_users"], ["dono"])
         self.assertIn("/Discos/servidor é desta máquina", outcome.screen)
-        self.assertIn("recusou o usuário ou a senha", outcome.screen)
+        self.assertIn("Quais pastas compartilhadas de estacao?", outcome.screen)
+        self.assertNotIn("Antigos", outcome.screen.split("Quais pastas compartilhadas")[-1])
+        self.assertIn("Fotos: o computador recusou", outcome.screen)
         self.assertNotIn("certa", outcome.screen)
         self.assertIn("catalogando estacao/Jogos", outcome.screen)
 

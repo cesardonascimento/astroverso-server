@@ -51,8 +51,8 @@ mudar depois de um reinício do roteador.
 ## 5. No Astroverso
 
 `astroverso` → **nextcloud** → **Pastas de outros computadores** → **Adicionar**, com o nome do computador, o IP, o
-usuário `nextcloud` e a senha. O instalador entra no computador, lista as pastas compartilhadas para você escolher e
-testa a leitura antes de salvar.
+usuário `nextcloud` e a senha. O instalador entra no computador e lista as pastas compartilhadas para você marcar uma
+ou várias; cada uma vira `/Discos/<computador>/<compartilhamento>`, com a leitura testada antes de salvar.
 
 | Mensagem | O que conferir |
 |---|---|

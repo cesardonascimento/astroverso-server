@@ -51,13 +51,6 @@ def _required(value: str) -> str:
     return value.strip()
 
 
-def _folder(value: str) -> str:
-    value = value.strip()
-    if not value or "/" in value or value in (".", ".."):
-        raise ValueError("um nome de pasta, sem /")
-    return value
-
-
 def add() -> None:
     ui.note(
         f"Uma pasta compartilhada de outro computador da casa (ex.: os HDs de jogos de um PC com Windows) aparece no Nextcloud "
@@ -80,28 +73,36 @@ def add() -> None:
         ui.fail("o computador não aceitou o usuário e a senha")
     if not shares:
         ui.fail(f"{machine} não compartilha nenhuma pasta: compartilhe o HD no Windows (veja o guia acima) e tente de novo")
-    index = ui.menu(f"Qual pasta compartilhada de {machine}?", shares + ["Voltar"])
-    if index >= len(shares):
+    present = {name for other, name in map(parts, listed()) if other == machine}
+    options = [share for share in shares if share not in present]
+    if not options:
+        ui.info(f"todas as pastas compartilhadas de {machine} já estão no Nextcloud")
         return
-    share = shares[index]
-    problem, _ = probe(host, user, password, share)
-    if problem:
-        ui.fail(f"{share}: {problem} (confira a permissão de leitura de {user} nessa pasta)")
-    name = ui.ask("nome da pasta no Nextcloud", default=share, validate=_folder)
-    if any(parts(item) == (machine, name) for item in listed()):
-        ui.fail(f"já existe /{drives.FOLDER}/{machine}/{name}")
-    mount = {
-        "mount_point": f"/{drives.FOLDER}/{machine}/{name}", "storage": SMB, "authentication_type": "password::password",
-        "configuration": {"host": host, "share": share, "root": "", "domain": "", "user": user, "password": password},
-        "options": {"readonly": True, "enable_sharing": True, "filesystem_check_changes": 1, "previews": True},
-        "applicable_users": [nextcloud.admin()], "applicable_groups": [],
-    }
+    chosen = ui.checklist(f"Quais pastas compartilhadas de {machine}?", options, cancel=True, all_option=len(options) > 1) or []
+    mounts = []
+    for share in [options[index] for index in chosen]:
+        problem, _ = probe(host, user, password, share)
+        if problem:
+            ui.warn(f"{share}: {problem} (confira a permissão de leitura de {user} nessa pasta): ficou de fora")
+            continue
+        mounts.append({
+            "mount_point": f"/{drives.FOLDER}/{machine}/{share}", "storage": SMB, "authentication_type": "password::password",
+            "configuration": {"host": host, "share": share, "root": "", "domain": "", "user": user, "password": password},
+            "options": {"readonly": True, "enable_sharing": True, "filesystem_check_changes": 1, "previews": True},
+            "applicable_users": [nextcloud.admin()], "applicable_groups": [],
+        })
+    if not mounts:
+        return
     nextcloud.occ("app:enable", "files_external")
-    code, output = nextcloud.occ_output("files_external:import", "-", input=json.dumps([mount]))
-    if code != 0 or not any(parts(item) == (machine, name) for item in listed()):
-        ui.fail(f"o Nextcloud não cadastrou a pasta: {output.strip()[-200:]}")
-    ui.ok(f"{share} de {machine} no Nextcloud de {nextcloud.admin()}, em /{drives.FOLDER}/{machine}/{name} (só leitura)")
-    drives.scan(f"{machine}/{name}")
+    code, output = nextcloud.occ_output("files_external:import", "-", input=json.dumps(mounts))
+    done = {name for other, name in map(parts, listed()) if other == machine}
+    for mount in mounts:
+        share = mount["configuration"]["share"]
+        if share not in done:
+            ui.error(f"o Nextcloud não cadastrou {share}: {output.strip()[-200:]}")
+            continue
+        ui.ok(f"{share} de {machine} no Nextcloud de {nextcloud.admin()}, em {mount['mount_point']} (só leitura)")
+        drives.scan(f"{machine}/{share}")
 
 
 def drop() -> None:
