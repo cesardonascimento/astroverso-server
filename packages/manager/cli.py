@@ -113,7 +113,7 @@ def _manage_app(app: LoadedApp) -> None:
 
 def _manage(apps: list[LoadedApp]) -> None:
     while True:
-        shown = [app for app in apps if present(app)]
+        shown = sorted((app for app in apps if present(app)), key=lambda app: app.name)
         if not shown:
             ui.warn("nenhum app instalado")
             return

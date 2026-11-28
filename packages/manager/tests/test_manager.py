@@ -169,6 +169,15 @@ class ManagerTest(unittest.TestCase):
         self.assertFalse(first.exists())
         self.assertFalse(second.exists())
 
+    def test_manage_lists_alphabetically(self) -> None:
+        for name, order in (("zeta", 1), ("alfa", 2)):
+            source = APP.format(state=str(self.root / f"{name}.state"), name=name, install="pass")
+            self.app(name, source=source + f"\nORDER = {order}\n").write_text("ok")
+        outcome = run_in_pty(lambda: cli.main([], self.apps), [b"\x1b[B", b"\r", b"\x1b", b"\x1b"])
+        self.assertEqual(outcome.code, 0, outcome.screen)
+        menu = outcome.screen[outcome.screen.index("Qual app?"):]
+        self.assertLess(menu.index("alfa"), menu.index("zeta"))
+
     def test_interactive_esc_cancels_install(self) -> None:
         state = self.app("pergunta", install="ui.ask('nome')")
         self.app("zeta")
