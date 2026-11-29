@@ -34,16 +34,16 @@ O "Reinstalar" pode reaproveitar as respostas salvas.
 | Mudança | Por quê |
 |---|---|
 | Podman instalado e *linger* ligado para o usuário (só na máquina do bot) | O bot roda em container, como serviço do usuário, e precisa subir no boot sem ninguém logado |
-| Imagem local `localhost/astroverso-discord:<versão>` (Python oficial + `discord.py`, versões fixadas), montada na instalação; versões antigas são apagadas | O bot e a API rodam com a biblioteca `discord.py`, que fica só dentro do container |
-| Container `astroverso-discord` na rede `astroverso`, sem porta aberta na máquina, unidade Quadlet | O bot conectado ao Discord e a API dos clientes (porta 8080 só dentro da rede dos containers, alcançada pelo Caddy) |
-| `~/.astroverso/routes/discord.json` (`discord.<domínio>` → `http://astroverso-discord:8080`) | O Caddy do `network` publica a API com HTTPS para os clientes da casa (e de fora, pelo Tailscale) |
+| Imagem local `localhost/astroverso-server-discord:<versão>` (Python oficial + `discord.py`, versões fixadas), montada na instalação; versões antigas são apagadas | O bot e a API rodam com a biblioteca `discord.py`, que fica só dentro do container |
+| Container `astroverso-server-discord` na rede `astroverso-server`, sem porta aberta na máquina, unidade Quadlet | O bot conectado ao Discord e a API dos clientes (porta 8080 só dentro da rede dos containers, alcançada pelo Caddy) |
+| `~/.astroverso/routes/discord.json` (`discord.<domínio>` → `http://astroverso-server-discord:8080`) | O Caddy do `network` publica a API com HTTPS para os clientes da casa (e de fora, pelo Tailscale) |
 | `~/.astroverso/discord/.env` (`600`): `MODE`, e na máquina do bot `DISCORD_TOKEN`, `DISCORD_GUILD`, `DISCORD_USERS`, `DISCORD_CLIENTS` (nome e resumo SHA-256 de cada chave), `DISCORD_MESSAGE_CONTENT` | As respostas da instalação; o container lê o mesmo arquivo como `EnvironmentFile` |
 | `~/.astroverso/discord/clients/<cliente>.key` (`600`) | A chave de cada cliente; o bot só guarda o resumo |
 | `~/.astroverso/discord/data/` | Os manifestos dos clientes e os IDs dos canais criados |
 | `~/.astroverso/discord.env` (`600`, `DISCORD_URL`, `DISCORD_KEY`) | Liga esta máquina ao bot: é o que o `kit.discord` de todos os apps usa para mandar avisos |
 | Foto do bot trocada pelo logo do Astroverso | Para os avisos aparecerem com a marca do projeto |
-| Unidade do usuário `astroverso-discord-agent.service` (em toda máquina com o app; perguntada, padrão sim, e reversível em Mudanças no sistema) | O agente: publica no bot os comandos desta máquina e roda os que forem pedidos no `/astro` (`astroverso discord action agent`) |
-| Unidades do usuário `astroverso-discord-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
+| Unidade do usuário `astroverso-server-discord-agent.service` (em toda máquina com o app; perguntada, padrão sim, e reversível em Mudanças no sistema) | O agente: publica no bot os comandos desta máquina e roda os que forem pedidos no `/astro` (`astroverso discord action agent`) |
+| Unidades do usuário `astroverso-server-discord-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
 
 ## Fora da máquina (passos seus)
 

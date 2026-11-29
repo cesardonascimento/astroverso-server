@@ -9,7 +9,7 @@ from kit import changes, config, discord, disks, run, ui, units
 from kit.watch import Problem
 
 APP = "disks"
-UNIT = "astroverso-disks-photos"
+UNIT = config.name(APP, "photos")
 COMMAND = Path(__file__).resolve().parents[2] / "astroverso"
 KEEP_DAYS = 30
 LIMIT = 10

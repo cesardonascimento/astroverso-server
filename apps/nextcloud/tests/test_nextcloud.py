@@ -23,7 +23,7 @@ nextcloud = app.nextcloud
 class FakeHost:
     Container = container.Container
     Volume = container.Volume
-    NETWORK = "astroverso"
+    NETWORK = "astroverso-server"
 
     def __init__(self) -> None:
         self.calls: list[tuple] = []
@@ -175,7 +175,7 @@ class NextcloudTest(unittest.TestCase):
         self.assertIn("o Nextcloud recusou a senha: Password needs to be at least 10 characters long.", outcome.screen)
         self.assertNotIn("Senha-boa", outcome.screen)
         self.assertEqual(json.loads((routes.folder() / "nextcloud.json").read_text()),
-                         [{"host": "nextcloud.casa.com", "target": "http://astroverso-nextcloud:80"}])
+                         [{"host": "nextcloud.casa.com", "target": "http://astroverso-server-nextcloud:80"}])
         self.assertEqual(config.load("nextcloud")["FILES"], str(self.home / "Nextcloud"))
         self.assertIn("ServerName https://nextcloud.casa.com:443", nextcloud.site_file().read_text())
         self.assertIn("${APACHE_LOG_DIR}", nextcloud.site_file().read_text())
@@ -203,7 +203,7 @@ class NextcloudTest(unittest.TestCase):
         config.save("nextcloud", {"FILES": str(self.home / "Nextcloud")})
         (self.home / "Nextcloud").mkdir()
         with mock.patch.object(sys, "stdout", io.StringIO()):
-            routes.publish("nextcloud", [routes.Route("nextcloud.casa.com", "http://astroverso-nextcloud:80")])
+            routes.publish("nextcloud", [routes.Route("nextcloud.casa.com", "http://astroverso-server-nextcloud:80")])
         outcome = run_in_pty(lambda: (app.remove(), self.host.calls)[1], [b"\n"], columns=160)
         self.assertEqual(outcome.code, 0, outcome.screen)
         calls = [tuple(call) for call in outcome.result]
@@ -254,7 +254,7 @@ class NextcloudTest(unittest.TestCase):
         secret = self.home / "senha"
         secret.write_text("segredo-imap")
         with mock.patch.object(sys, "stdout", io.StringIO()):
-            mailboxes.publish("mail", [mailboxes.Mailbox("inbox", "inbox@casa.com", "astroverso-mail", 31143, "inbox", str(secret), 31587)])
+            mailboxes.publish("mail", [mailboxes.Mailbox("inbox", "inbox@casa.com", "astroverso-server-mail", 31143, "inbox", str(secret), 31587)])
         calls: list[tuple] = []
         exported = [{"id": 7, "email": "velha@casa.com", "name": "Astroverso Velha"}, {"id": 8, "email": "eu@gmail.com", "name": "Pessoal"}]
 

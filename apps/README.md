@@ -6,7 +6,7 @@ Cada pasta é um serviço autônomo do Astroverso, reconhecido pelo gerenciador 
 - Usa só o código de `packages/`.
 - Instala as próprias dependências pela camada `kit.distro`.
 - Guarda o que gera em `~/.astroverso/<app>`.
-- Containers pelo `kit.container` (Quadlet), na rede `astroverso`, com o nome `astroverso-<app>[-<parte>]`.
+- Containers pelo `kit.container` (Quadlet), na rede `astroverso-server`, com o nome `astroverso-server-<app>[-<parte>]`.
 - Endereço `https://<serviço>.<domínio>` pelo `kit.routes` (`publish` na instalação, `withdraw` no `remove`).
 
 Cada app tem um `README.md` com a tabela **Mudança | Por quê** de tudo que o instalador muda na máquina e dos

@@ -7,7 +7,7 @@ from pathlib import Path
 from kit import config, container, run, ui
 
 FOLDER = Path(__file__).with_name("modules")
-PREFIX = "astroverso-n8n-"
+PREFIX = config.name("n8n", "")
 RESERVED = ("runners",)
 PORT = 8080
 SKIP = {"tests", "__pycache__", "README.md"}

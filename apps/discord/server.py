@@ -13,11 +13,11 @@ from pathlib import Path
 from kit import config, container, discord, docs, net, routes, run, ui, validate
 
 APP = "discord"
-NAME = "astroverso-discord"
+NAME = config.name(APP)
 PORT = 8080
 PYTHON_VERSION = "3.13.18"
 DISCORD_PY_VERSION = "2.7.1"
-REPOSITORY = "localhost/astroverso-discord"
+REPOSITORY = f"localhost/{NAME}"
 BOT = Path(__file__).with_name("bot")
 DOCS = Path(__file__).with_name("docs")
 ICON = Path(__file__).resolve().parents[2] / "logo" / "icone.png"

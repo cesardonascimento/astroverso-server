@@ -7,10 +7,10 @@ celular e no computador.
 
 | Container | Imagem | Para quê |
 |---|---|---|
-| `astroverso-nextcloud` | `localhost/astroverso-nextcloud` (a oficial `nextcloud:<versão>-apache` + `smbclient`) | O Nextcloud (PHP + Apache), na porta 80 só da rede dos containers |
-| `astroverso-nextcloud-db` | `postgres:<versão>-alpine` | Banco de dados |
-| `astroverso-nextcloud-redis` | `valkey/valkey:<versão>-alpine` | Cache e travas de arquivo, sem gravar nada em disco |
-| `astroverso-nextcloud-cron` | a mesma do Nextcloud (`/cron.sh`) | Tarefas em segundo plano a cada 5 minutos |
+| `astroverso-server-nextcloud` | `localhost/astroverso-server-nextcloud` (a oficial `nextcloud:<versão>-apache` + `smbclient`) | O Nextcloud (PHP + Apache), na porta 80 só da rede dos containers |
+| `astroverso-server-nextcloud-db` | `postgres:<versão>-alpine` | Banco de dados |
+| `astroverso-server-nextcloud-redis` | `valkey/valkey:<versão>-alpine` | Cache e travas de arquivo, sem gravar nada em disco |
+| `astroverso-server-nextcloud-cron` | a mesma do Nextcloud (`/cron.sh`) | Tarefas em segundo plano a cada 5 minutos |
 
 A imagem do Nextcloud é montada na máquina (`nextcloud.Containerfile`) a partir da oficial, com a extensão `smbclient`
 do PHP, que o armazenamento externo SMB precisa para ler pastas de outros computadores. O nome leva a versão e um
@@ -70,7 +70,7 @@ Os outros discos da máquina aparecem no Nextcloud do administrador em `/Discos/
 máquina é o hostname), ao lado das pastas de outros computadores (`/Discos/<computador>/<nome>`), pelo **armazenamento externo do tipo Local** (app `files_external` do Nextcloud). Os arquivos ficam
 onde estão e continuam sendo usados por outros programas: o Nextcloud confere o disco a cada acesso.
 
-- Cada disco escolhido é montado nos containers `astroverso-nextcloud` e `-cron` em `/srv/<disco>`, sem reetiquetar
+- Cada disco escolhido é montado nos containers `astroverso-server-nextcloud` e `-cron` em `/srv/<disco>`, sem reetiquetar
   (os discos já montam com o rótulo de container do SELinux), e registrado pelo `occ files_external:create`, só para o
   administrador (`files_external:applicable`). Um disco novo é catalogado em segundo plano (`podman exec -d ... occ files:scan` só da pasta
   dele), para o Nextcloud mostrar o tamanho e achar os arquivos na busca. Os donos não mudam: o app `disks` já dá acesso ao `www-data` do container
@@ -98,15 +98,15 @@ onde estão e continuam sendo usados por outros programas: o Nextcloud confere o
 | Mudança | Por quê |
 |---|---|
 | Podman instalado e *linger* ligado para o usuário | Os containers rodam como serviços do usuário e sobem no boot sem ninguém logado |
-| 4 containers por Quadlet (tabela acima), na rede `astroverso`, sem porta aberta na máquina | O Nextcloud e o que ele precisa; o Caddy chega no `astroverso-nextcloud` pelo nome |
+| 4 containers por Quadlet (tabela acima), na rede `astroverso-server`, sem porta aberta na máquina | O Nextcloud e o que ele precisa; o Caddy chega no `astroverso-server-nextcloud` pelo nome |
 | `~/.astroverso/nextcloud/` (`html/`, `db/`, `secrets/`, `apache.conf`, `.env`) | O código e a configuração do Nextcloud, o banco, as senhas e as respostas da instalação |
 | `/srv/<disco>/nextcloud` (ou `~/Nextcloud`), do `www-data` do container | Os arquivos de todos os usuários do Nextcloud |
-| Imagem local `localhost/astroverso-nextcloud` (a oficial + `smbclient`) | Ler pastas compartilhadas de outros computadores (SMB) |
+| Imagem local `localhost/astroverso-server-nextcloud` (a oficial + `smbclient`) | Ler pastas compartilhadas de outros computadores (SMB) |
 | Os outros discos escolhidos montados nos containers em `/srv/<disco>` (o de fotografias só leitura), o app `files_external` ligado e um armazenamento externo por disco em `/Discos/<nome-da-máquina>/<disco>`, só do administrador | Ver e usar os outros discos da máquina pelo Nextcloud (veja "Outros discos") |
 | `~/.astroverso/routes/nextcloud.json` | O endereço publicado para o Caddy |
-| Unidades do usuário `astroverso-nextcloud-mailboxes.path` e `.service` (perguntada, padrão sim) | Quando uma caixa de e-mail é publicada ou retirada, a conta no Nextcloud Mail é criada, atualizada ou apagada na hora (`astroverso nextcloud action mailboxes`) |
-| Unidades do usuário `astroverso-nextcloud-watch.timer` e `.service` (perguntada, padrão sim, em **Mudanças no sistema**) | A cada hora, confere o Nextcloud e avisa no Discord quando algo quebra e quando volta ao normal |
-| Unidades do usuário `astroverso-nextcloud-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
+| Unidades do usuário `astroverso-server-nextcloud-mailboxes.path` e `.service` (perguntada, padrão sim) | Quando uma caixa de e-mail é publicada ou retirada, a conta no Nextcloud Mail é criada, atualizada ou apagada na hora (`astroverso nextcloud action mailboxes`) |
+| Unidades do usuário `astroverso-server-nextcloud-watch.timer` e `.service` (perguntada, padrão sim, em **Mudanças no sistema**) | A cada hora, confere o Nextcloud e avisa no Discord quando algo quebra e quando volta ao normal |
+| Unidades do usuário `astroverso-server-nextcloud-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
 
 ## Fora da máquina (passos seus)
 

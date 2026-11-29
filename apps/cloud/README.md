@@ -56,9 +56,9 @@ que não vai para o outro lado faz o arquivo voltar de lá na rodada seguinte. A
 | `~/.astroverso/cloud/` (`.env`, `rclone.conf` `600` com as contas e as senhas ofuscadas, `accounts.json`, `jobs.json`, `state.json` com a última rodada, `watch.json`) | A configuração e o estado | |
 | `~/.astroverso/clouds/cloud.json` | As pastas ligadas, para a marca ☁ dos outros apps | |
 | `~/.cache/rclone/bisync/` | As listas da última rodada de cada sincronização (do próprio rclone) | |
-| Unidades do usuário `astroverso-cloud-sync.timer` e `.service` (perguntada) | As sincronizações de 2 em 2 horas, das 08:00 às 20:00 (a reinstalação tira o antigo `astroverso-cloud-send`) | ⚠ |
-| Unidades do usuário `astroverso-cloud-watch.timer` e `.service` (perguntada) | A verificação de hora em hora | |
-| Unidades do usuário `astroverso-cloud-backup.timer` e `.service` (perguntada) | Backup diário da configuração (sem as senhas) no vault | |
+| Unidades do usuário `astroverso-server-cloud-sync.timer` e `.service` (perguntada) | As sincronizações de 2 em 2 horas, das 08:00 às 20:00 (a reinstalação tira o antigo `astroverso-cloud-send`) | ⚠ |
+| Unidades do usuário `astroverso-server-cloud-watch.timer` e `.service` (perguntada) | A verificação de hora em hora | |
+| Unidades do usuário `astroverso-server-cloud-backup.timer` e `.service` (perguntada) | Backup diário da configuração (sem as senhas) no vault | |
 
 ## Fora da máquina (passos seus)
 

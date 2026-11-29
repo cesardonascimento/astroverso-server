@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Regras para desenvolver o Astroverso. O contexto da instalação atual (máquina, IPs, domínio, contas) fica em
+Regras para desenvolver o Astroverso Server. O contexto da instalação atual (máquina, IPs, domínio, contas) fica em
 `CLAUDE.local.md`, fora do git.
 
 ## Situação
@@ -12,9 +12,12 @@ o app ou pacote delas for migrado.
 
 ## Nomes
 
-- O projeto é o **Astroverso**. O codinome técnico é `astroverso` em tudo que identifica o sistema: comando,
-  `~/.astroverso`, containers, imagens, rede, unidades systemd, variáveis `ASTROVERSO_*`, marcas em arquivos do
-  sistema, sufixo `.astroverso-bak`, recursos da Cloudflare, prefixo `[astroverso]` dos logs e rótulos dos menus.
+- O projeto é o **Astroverso Server** (repositório `astroverso-server`). O codinome técnico é `astroverso` no
+  comando, `~/.astroverso`, variáveis `ASTROVERSO_*`, marcas em arquivos do sistema, sufixo `.astroverso-bak`,
+  recursos da Cloudflare, prefixo `[astroverso]` dos logs e rótulos dos menus.
+- **`astroverso-server` é o guarda-chuva na máquina** (decisão do usuário: separar dos outros projetos
+  `astroverso-*` da mesma máquina): containers, imagens locais, a rede e as unidades do systemd, sempre por
+  `kit.config.name(<app>, <parte>...)` (`kit.config.PREFIX`), nunca escrito à mão.
 - **`astro` é só o bot do Discord**: o nome do bot, o comando `/astro`, o `custom_id` `astro|...` e o canal do bot.
   Todo o resto é `astroverso`, inclusive o usuário padrão dos apps.
 - **Vocabulário das cópias** (decisão do usuário: uma palavra, um sentido; nada de "backup" para outra coisa):
@@ -88,8 +91,8 @@ legacy/           código antigo, só referência
   trazem esse domínio como padrão.
 - **Containers por Quadlet** (`kit.container`): cada container é uma unidade do systemd do usuário
   (`~/.config/containers/systemd/<nome>.container`), com início no boot e reinício em falha, sem podman-compose
-  nem podman-restart. Nome `astroverso-<app>` (`astroverso-<app>-<parte>` quando houver mais de um), na rede
-  `astroverso` (ou na do host, quando precisar), imagem oficial com a versão fixada no código do app.
+  nem podman-restart. Nome `astroverso-server-<app>` (`astroverso-server-<app>-<parte>` quando houver mais de um), na rede
+  `astroverso-server` (ou na do host, quando precisar), imagem oficial com a versão fixada no código do app.
 - **Estado fora do repositório:** tudo o que a instalação gera fica em `~/.astroverso/<app>`; o repositório só
   tem código.
 - **README com a tabela de mudanças.** Todo `apps/<app>/README.md` tem uma tabela **Mudança | Por quê** com
@@ -122,8 +125,8 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
 - Caddy: imagem local com o módulo da Cloudflare, cadeado curinga `*.<domínio>` por DNS-01; painéis web de
   aparelhos da rede entram como endereços (nome, IP, porta), nunca como rotas do Tailscale.
 - Os outros apps publicam endereços pelo `kit.routes` (`~/.astroverso/routes/<app>.json`, pasta de nenhum app); a
-  unidade `astroverso-network-routes.path` recarrega o Caddy a cada mudança.
-- Verificação de hora em hora (`astroverso-network-watch.timer`): avisa pelo `kit.discord` só quando um problema
+  unidade `astroverso-server-network-routes.path` recarrega o Caddy a cada mudança.
+- Verificação de hora em hora (`astroverso-server-network-watch.timer`): avisa pelo `kit.discord` só quando um problema
   aparece, piora ou se resolve (estado em `watch.json`).
 
 ### App `discord`
@@ -134,7 +137,7 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
   por app (no primeiro aviso). O dono do servidor é sempre autorizado.
 - Apps avisam pelo `kit.discord.notify(app, nível, título, ...)`: o padrão visual (nível, cor, menção no `erro`) é
   do bot, igual para todas as máquinas. Sem Discord configurado, o aviso é ignorado.
-- Ações com `remote=True` viram comandos `/astro <app>:<id>`: o agente (`astroverso-discord-agent.service`, em toda
+- Ações com `remote=True` viram comandos `/astro <app>:<id>`: o agente (`astroverso-server-discord-agent.service`, em toda
   máquina com o app) publica o catálogo e roda `astroverso <app> action <id>` sem terminal. Ações remotas nunca
   perguntam nada.
 - A API v1 é contrato com projetos de fora: campos novos são opcionais; para quebrar, `/v2`.
@@ -167,7 +170,7 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
 ### App `mail`
 
 - Caixa só de entrada para automações (Cloudflare Email Routing → Worker `astroverso-mail` → KV → busca de 5 em 5 min
-  com "campainha" → Dovecot `astroverso-mail`) e envio agnóstico pelo mesmo Worker (`kit.mail.send`, de qualquer
+  com "campainha" → Dovecot `astroverso-server-mail`) e envio agnóstico pelo mesmo Worker (`kit.mail.send`, de qualquer
   máquina com o endereço e a chave; só para destinatários confirmados na conta da Cloudflare).
 - Modos: caixa (uma máquina) e só envio. Token próprio da Cloudflare com sete permissões (`docs/cloudflare.md`).
 - A caixa é publicada em `~/.astroverso/mailboxes/` (`kit.mailboxes`); o Nextcloud cria a conta no Mail sozinho
@@ -225,12 +228,12 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
 ### App `n8n`
 
 - Uma instância só, com várias rotinas (decisão do usuário: módulos por assunto, não um n8n por rotina). Containers por
-  Quadlet: `astroverso-n8n` e `astroverso-n8n-runners` (imagens oficiais, mesma versão), SQLite, `n8n.<domínio>`,
+  Quadlet: `astroverso-server-n8n` e `astroverso-server-n8n-runners` (imagens oficiais, mesma versão), SQLite, `n8n.<domínio>`,
   administrador mantido pela instalação (hash bcrypt), isolado da empresa.
 - **Rotinas só no banco do n8n** (fonte de verdade, sem sincronizar código; nada pessoal no repositório). Versões: o
   histórico do n8n, "Restaurar uma rotina" (uma rotina de um backup, como cópia ou substituindo) e "Restaurar uma versão".
   O backup leva o `export:entities` e cada rotina num JSON separado.
-- **Módulos** (`apps/n8n/modules/<módulo>/`): APIs em Python, um container cada (`astroverso-n8n-<módulo>:8080`, sem
+- **Módulos** (`apps/n8n/modules/<módulo>/`): APIs em Python, um container cada (`astroverso-server-n8n-<módulo>:8080`, sem
   porta nem endereço), rotas `/v1/...` versionadas e `/v1/saude`. Não aparecem no instalador: todos sobem sozinhos, e a
   imagem é refeita pelo resumo dos arquivos. Ligar e desligar rotinas é no próprio n8n (decisão do usuário).
 - **Conexões do Astroverso:** credenciais com `id` fixo só a partir dos contratos do kit (`kit.mail`, `kit.mailboxes`,

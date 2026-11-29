@@ -63,7 +63,7 @@ class FakeHost:
         return f"{name}.service"
 
     def capture(self, args, sudo=False, input=None, timeout=None):
-        return "localhost/astroverso-discord:velha\n" if args[:2] == ["podman", "images"] else ""
+        return "localhost/astroverso-server-discord:velha\n" if args[:2] == ["podman", "images"] else ""
 
     def succeeds(self, args, sudo=False, timeout=None):
         return True
@@ -150,10 +150,10 @@ class DiscordAppTest(unittest.TestCase):
         self.assertEqual((server.keys_folder() / "servidor.key").stat().st_mode & 0o777, 0o600)
         self.assertEqual(discord.settings(), {"DISCORD_URL": "https://discord.casa.com", "DISCORD_KEY": key})
         self.assertEqual(json.loads((routes.folder() / "discord.json").read_text()),
-                         [{"host": "discord.casa.com", "target": "http://astroverso-discord:8080"}])
+                         [{"host": "discord.casa.com", "target": "http://astroverso-server-discord:8080"}])
         self.assertIn(["build", server.image(), {"PYTHON_VERSION": server.PYTHON_VERSION, "DISCORD_PY_VERSION": server.DISCORD_PY_VERSION}], calls)
         self.assertIn(["start", server.NAME, str(config.env_file("discord"))], calls)
-        self.assertIn(["remove_image", "localhost/astroverso-discord:velha"], calls)
+        self.assertIn(["remove_image", "localhost/astroverso-server-discord:velha"], calls)
         self.assertEqual(sent[0][:2], ["discord", "sucesso"])
         self.assertIn(f"client_id={BOT_ID}", outcome.screen)
         self.assertIn("docs/discord.md#criar-o-bot", outcome.screen)
@@ -205,10 +205,10 @@ class DiscordAppTest(unittest.TestCase):
         config.save("discord", {"MODE": "server"})
         discord.save("https://discord.casa.com", "x")
         with mock.patch.object(sys, "stdout", io.StringIO()):
-            routes.publish("discord", [routes.Route("discord.casa.com", "http://astroverso-discord:8080")])
+            routes.publish("discord", [routes.Route("discord.casa.com", "http://astroverso-server-discord:8080")])
             app.remove()
         self.assertIn(("remove", server.NAME), host.calls)
-        self.assertIn(("remove_image", "localhost/astroverso-discord:velha"), host.calls)
+        self.assertIn(("remove_image", "localhost/astroverso-server-discord:velha"), host.calls)
         self.assertFalse((routes.folder() / "discord.json").exists())
         self.assertFalse(discord.settings_file().exists())
         self.assertFalse((config.home() / "discord").exists())

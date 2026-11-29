@@ -26,7 +26,7 @@ State = dict[str, dict[str, str]]
 
 
 def name(app: str) -> str:
-    return f"astroverso-{app}-watch"
+    return config.name(app, "watch")
 
 
 def state_file(app: str) -> Path:

@@ -140,8 +140,8 @@ class CaddyTest(unittest.TestCase):
             {"name": "n8n", "ip": "192.168.0.20", "port": 5678, "https": False},
         ])
         with mock.patch.object(sys, "stdout", io.StringIO()):
-            routes.publish("nuvem", [routes.Route("nuvem.casa.com", "http://astroverso-nuvem:80"),
-                                     routes.Route("fotos.outro.com", "http://astroverso-nuvem:80")])
+            routes.publish("nuvem", [routes.Route("nuvem.casa.com", "http://astroverso-server-nuvem:80"),
+                                     routes.Route("fotos.outro.com", "http://astroverso-server-nuvem:80")])
         text = caddy.render("casa.com")
         self.assertTrue(text.startswith("{\n\tacme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}\n}\n\n*.casa.com {\n"))
         self.assertIn("\t@route1 host adguard.casa.com\n\thandle @route1 {\n\t\treverse_proxy http://host.containers.internal:8080\n\t}\n", text)
@@ -149,7 +149,7 @@ class CaddyTest(unittest.TestCase):
         self.assertIn("reverse_proxy https://192.168.0.1:443 {\n\t\t\ttransport http {\n\t\t\t\ttls_insecure_skip_verify", text)
         self.assertIn("reverse_proxy http://192.168.0.20:5678", text)
         self.assertIn("\thandle {\n\t\tabort\n\t}\n}\n", text)
-        self.assertIn("\nfotos.outro.com {\n\treverse_proxy http://astroverso-nuvem:80\n}\n", text)
+        self.assertIn("\nfotos.outro.com {\n\treverse_proxy http://astroverso-server-nuvem:80\n}\n", text)
         origins = {host: origin for host, _, origin in caddy.routes("casa.com")}
         self.assertEqual(origins["adguard.casa.com"], "network")
         self.assertEqual(origins["nuvem.casa.com"], "app nuvem")

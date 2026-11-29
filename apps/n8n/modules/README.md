@@ -14,9 +14,9 @@ modules/<módulo>/
 
 ## O contrato
 
-- **Nome:** letras minúsculas, números e `-` (o nome da pasta). Vira o container `astroverso-n8n-<módulo>`, na rede
-  `astroverso`, sem porta na máquina e sem endereço no Caddy: só o n8n (e os outros containers da rede) o alcança, em
-  `http://astroverso-n8n-<módulo>:8080`.
+- **Nome:** letras minúsculas, números e `-` (o nome da pasta). Vira o container `astroverso-server-n8n-<módulo>`, na rede
+  `astroverso-server`, sem porta na máquina e sem endereço no Caddy: só o n8n (e os outros containers da rede) o alcança, em
+  `http://astroverso-server-n8n-<módulo>:8080`.
 - **Porta 8080** (também na variável `PORT`) e a rota **`GET /v1/saude`**, que responde 200 quando o módulo está pronto:
   é a verificação do container e da verificação de hora em hora.
 - **Rotas versionadas:** `/v1/...`. Uma mudança incompatível vira `/v2/...`, e a `/v1` continua respondendo até as
@@ -32,7 +32,7 @@ modules/<módulo>/
 - **Dependências** só dentro da imagem (`pip install` com versões fixadas no `Containerfile`): é a exceção à regra "só
   biblioteca padrão", que vale para o código que roda na máquina.
 
-A imagem é `localhost/astroverso-n8n-<módulo>:<resumo>`, com um resumo (hash) dos arquivos do módulo: mudou um arquivo,
+A imagem é `localhost/astroverso-server-n8n-<módulo>:<resumo>`, com um resumo (hash) dos arquivos do módulo: mudou um arquivo,
 a próxima instalação do n8n monta a imagem de novo e troca o container. Um módulo que sai desta pasta tem o container
 removido na instalação seguinte.
 

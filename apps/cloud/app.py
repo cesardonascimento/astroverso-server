@@ -19,7 +19,7 @@ COMMAND = Path(__file__).resolve().parents[2] / "astroverso"
 BUTTONS = (("Resumo da nuvem", "cloud:summary"), ("Sincronizar agora", "cloud:sync"))
 HOURS = "08,10,12,14,16,18,20"
 TIMERS = {
-    "sync": ("astroverso-cloud-sync", f"*-*-* {HOURS}:00:00", "sincroniza as pastas", "sync"),
+    "sync": (config.name(APP, "sync"), f"*-*-* {HOURS}:00:00", "sincroniza as pastas", "sync"),
 }
 LATE = 14 * 3600
 OLD_SEND = "astroverso-cloud-send"

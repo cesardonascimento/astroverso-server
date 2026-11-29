@@ -13,14 +13,14 @@ from pathlib import Path
 from kit import config, container, disks, routes, run, ui, validate
 
 APP = "nextcloud"
-NAME = "astroverso-nextcloud"
+NAME = config.name(APP)
 DB = f"{NAME}-db"
 REDIS = f"{NAME}-redis"
 CRON = f"{NAME}-cron"
 VERSION = "35.0.3"
 BASE_IMAGE = f"docker.io/library/nextcloud:{VERSION}-apache"
 CONTAINERFILE = Path(__file__).with_name("nextcloud.Containerfile")
-IMAGE = f"localhost/astroverso-nextcloud:{VERSION}-{hashlib.sha256(CONTAINERFILE.read_bytes()).hexdigest()[:12]}"
+IMAGE = f"localhost/{NAME}:{VERSION}-{hashlib.sha256(CONTAINERFILE.read_bytes()).hexdigest()[:12]}"
 DB_IMAGE = "docker.io/library/postgres:18.7-alpine"
 REDIS_IMAGE = "docker.io/valkey/valkey:9.1.4-alpine"
 WWW = 33
@@ -213,7 +213,7 @@ def wait_ready(timeout: float = 1200) -> None:
             ui.ok(f"Nextcloud {state.get('versionstring', '')} pronto".replace("  ", " "))
             return
         time.sleep(5)
-    ui.fail("o Nextcloud não terminou de instalar (veja journalctl --user -u astroverso-nextcloud)")
+    ui.fail(f"o Nextcloud não terminou de instalar (veja journalctl --user -u {NAME})")
 
 
 def set_password(user: str, password: str) -> str:

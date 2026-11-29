@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kit import changes, distro, run, ui
+from kit import changes, config, distro, run, ui
 
 TARGETS = ["sleep.target", "suspend.target", "hibernate.target", "hybrid-sleep.target", "suspend-then-hibernate.target"]
 LOGIND = Path("/etc/systemd/logind.conf.d")
 LID = LOGIND / "99-astroverso-lid.conf"
 KEYS = LOGIND / "99-astroverso-keys.conf"
-BLANK = "astroverso-console-blank.service"
+BLANK = f"{config.name('system', 'console-blank')}.service"
 LID_TEXT = "[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandleLidSwitchDocked=ignore\n"
 KEYS_TEXT = "[Login]\nHandleSuspendKey=ignore\nHandleSuspendKeyLongPress=ignore\nHandleHibernateKey=ignore\nHandleHibernateKeyLongPress=ignore\nIdleAction=ignore\n"
 BLANK_TEXT = "\n".join([

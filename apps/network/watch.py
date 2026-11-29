@@ -9,7 +9,7 @@ from kit.watch import Problem
 from . import adguard, caddy, tailscale
 
 APP = "network"
-NAME = "astroverso-network-watch"
+NAME = kit_watch.name(APP)
 DOCS = Path(__file__).with_name("docs")
 BUTTONS = (("Resumo da rede", "network:summary"), ("Verificar de novo", "network:watch"))
 WARN_DAYS = 14

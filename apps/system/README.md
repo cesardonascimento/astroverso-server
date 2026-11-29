@@ -29,7 +29,7 @@ PC autorizado for perdido, entre de outro aparelho com a senha e remova a chave 
 | Suspensão e hibernação mascaradas (`sleep`, `suspend`, `hibernate`, `hybrid-sleep`, `suspend-then-hibernate`) | Nada põe a máquina para dormir: ela fica acessível 24 horas | ⚠ |
 | `/etc/systemd/logind.conf.d/99-astroverso-lid.conf` (`HandleLidSwitch`, `HandleLidSwitchExternalPower`, `HandleLidSwitchDocked` = `ignore`) | O notebook fica de tampa fechada sem suspender | ⚠ |
 | `/etc/systemd/logind.conf.d/99-astroverso-keys.conf` (teclas de suspender e hibernar e `IdleAction` = `ignore`) | Uma tecla esbarrada não derruba o servidor; o botão de ligar segue normal | |
-| Serviço `astroverso-console-blank` (`setterm --blank 1 --powerdown 1` no console, no boot) | A tela do console apaga depois de 1 minuto sem uso, em vez de ficar acesa de tampa fechada | |
+| Serviço `astroverso-server-console-blank` (`setterm --blank 1 --powerdown 1` no console, no boot) | A tela do console apaga depois de 1 minuto sem uso, em vez de ficar acesa de tampa fechada | |
 | `openssh-server` instalado (se faltar) e `sshd` ligado agora e no boot | O acesso remoto ao terminal | ⚠ |
 | Firewall: serviço `ssh` só da rede local e do Tailscale (`100.64.0.0/10`), por regras ricas | Mesmo com a porta 22 aberta no roteador por engano, a internet não chega ao SSH | |
 | `/etc/ssh/sshd_config.d/10-astroverso.conf` (`AllowUsers <usuário>`, `PermitRootLogin no`), conferido pelo `sshd -t` | Só a sua conta desta máquina entra por SSH | |
@@ -37,9 +37,9 @@ PC autorizado for perdido, entre de outro aparelho com a senha e remova a chave 
 | `~/.ssh/id_ed25519` (só se você pedir a chave para o GitHub) | A chave desta máquina para baixar e atualizar repositórios por SSH | |
 | Pacote `chrony` e o acerto pela internet ligado (`timedatectl set-ntp true`: o `chronyd` liga, e o relógio do hardware passa a guardar UTC) (perguntada) | A hora certa sozinha: backups com a data certa, a sincronização da nuvem decidindo certo o arquivo mais novo e os timers no horário | |
 | Pacote `dnf5-plugin-automatic`, `/etc/dnf/automatic.conf` (`apply_updates = yes`, `reboot = never`) e o timer `dnf5-automatic.timer` ligado (perguntada) | O sistema aplica as atualizações sozinho, todo dia por volta das 6h, sem nunca reiniciar; o reinício pendente é avisado no Discord | |
-| Unidades do usuário `astroverso-system-watch.timer` e `.service` (perguntada) | A verificação de hora em hora (abaixo) | |
+| Unidades do usuário `astroverso-server-system-watch.timer` e `.service` (perguntada) | A verificação de hora em hora (abaixo) | |
 | `~/.astroverso/system/.env` (`CHANGE_<ID>=yes/no`) | As respostas da instalação, para o Reinstalar | |
-| Unidades do usuário `astroverso-system-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` | |
+| Unidades do usuário `astroverso-server-system-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` | |
 
 ## Fora da máquina (passos seus)
 

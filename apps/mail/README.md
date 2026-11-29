@@ -18,10 +18,10 @@ seu e-mail (filtro que encaminha)
 <caixa>                          Cloudflare Email Routing (domínio sem outro e-mail)
    ↓
 Worker astroverso-mail           confere o remetente e grava o e-mail no KV astroverso-mail (e toca a "campainha")
-   ↓  de 5 em 5 minutos, das 08:00 às 20:00 (astroverso-mail-fetch.timer), só lista o KV se a campainha tocou
+   ↓  de 5 em 5 minutos, das 08:00 às 20:00 (astroverso-server-mail-fetch.timer), só lista o KV se a campainha tocou
 busca (astroverso mail action fetch-scheduled)
    ↓  doveadm save; só apaga do KV depois que o Dovecot aceitou
-astroverso-mail (Dovecot)        usuário inbox, pastas INBOX e Quarentena, IMAP 31143 só na rede dos containers
+astroverso-server-mail (Dovecot) usuário inbox, pastas INBOX e Quarentena, IMAP 31143 só na rede dos containers
    ├─ automações (IMAP)
    └─ Nextcloud Mail             o app mail publica a caixa em ~/.astroverso/mailboxes/mail.json (kit.mailboxes)
 ```
@@ -75,13 +75,13 @@ No modo **só envio**, pergunta o endereço e a chave de envio e os confere no W
 | Mudança | Por quê |
 |---|---|
 | Podman instalado e *linger* ligado (modo caixa) | A caixa roda em container, como serviço do usuário, e sobe no boot sem ninguém logado |
-| Container `astroverso-mail` (imagem oficial `dovecot/dovecot`, versão fixada), sem porta na máquina, unidade Quadlet | A caixa IMAP; o IMAP (31143, sem TLS) só existe na rede dos containers |
+| Container `astroverso-server-mail` (imagem oficial `dovecot/dovecot`, versão fixada), sem porta na máquina, unidade Quadlet | A caixa IMAP; o IMAP (31143, sem TLS) só existe na rede dos containers |
 | `~/.astroverso/mail/` (`.env` `600` com o endereço, os domínios, o token, os IDs da Cloudflare, a chave e o endereço do envio; `secrets/imap_password`; `users`; `vmail/` com os e-mails; `fetch.json`) | A configuração, as senhas e os e-mails |
 | `~/.astroverso/mailboxes/mail.json` (`600`) | A caixa publicada para os outros apps (o Nextcloud cria a conta no Mail a partir dela) |
 | `~/.astroverso/mail.env` (`600`, `MAIL_URL`, `MAIL_KEY`) | Liga esta máquina ao envio: é o que o `kit.mail` usa |
-| ⚠ Unidades do usuário `astroverso-mail-fetch.timer` e `.service` (perguntada) | A busca dos e-mails; sem ela, eles ficam na Cloudflare |
-| Unidades do usuário `astroverso-mail-watch.timer` e `.service` (perguntada) | A verificação de hora em hora |
-| Unidades do usuário `astroverso-mail-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
+| ⚠ Unidades do usuário `astroverso-server-mail-fetch.timer` e `.service` (perguntada) | A busca dos e-mails; sem ela, eles ficam na Cloudflare |
+| Unidades do usuário `astroverso-server-mail-watch.timer` e `.service` (perguntada) | A verificação de hora em hora |
+| Unidades do usuário `astroverso-server-mail-backup.timer` e `.service` (perguntada, padrão sim) | Backup diário da configuração do app no vault (`kit.vault`), com aviso no `#vault` |
 
 Na Cloudflare (pela API, com o seu token): o Email Routing do domínio (MX e SPF), o KV e o Worker `astroverso-mail`,
 o subdomínio `workers.dev` da conta (se faltava) e a regra do endereço.

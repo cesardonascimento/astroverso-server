@@ -5,10 +5,10 @@ import re
 import threading
 import time
 
-from kit import changes, discord, run, ui, units
+from kit import changes, config, discord, run, ui, units
 from manager.apps import ROOT, discover, installed
 
-NAME = "astroverso-discord-agent"
+NAME = config.name("discord", "agent")
 COMMAND = ROOT / "astroverso"
 REFRESH = 300
 WAIT = 50

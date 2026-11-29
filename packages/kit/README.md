@@ -163,7 +163,7 @@ Containers como unidades do systemd do usuário, por Quadlet (sem podman-compose
 from kit import container
 
 spec = container.Container(
-    name="astroverso-network-adguard",
+    name="astroverso-server-network-adguard",
     image="docker.io/adguard/adguardhome:v0.107.80",
     description="Astroverso network: AdGuard",
     network="host",
@@ -245,7 +245,7 @@ containers, e `gpg` simétrico AES256 com a senha pela entrada padrão). Os dias
 
 | Nome | O que faz |
 |---|---|
-| `change(app)` | A mudança perguntada do backup diário: instala o timer `astroverso-<app>-backup` às 01:MM (o minuto vem do nome do app), `Persistent`, que roda `astroverso <app> action backup-now`. Sem o vault configurado, avisa e fica desligada |
+| `change(app)` | A mudança perguntada do backup diário: instala o timer `astroverso-server-<app>-backup` às 01:MM (o minuto vem do nome do app), `Persistent`, que roda `astroverso <app> action backup-now`. Sem o vault configurado, avisa e fica desligada |
 | `run_backup(app, backup, label="", notify=True)` | Chama `backup(pasta)` do app em `~/.astroverso/.backups/<app>/`, empacota, criptografa, envia, apaga os dias antigos e avisa no `#vault` (falha com o botão "Tentar de novo"). Com `label`, o arquivo é `<app>-<label>.tar.zst.gpg`. Sem o vault configurado, só avisa |
 | `restore(app, backup, restore)` | Escolhe a data (as 30 mais novas), guarda antes um backup "antes-da-restauracao", baixa, abre e chama `restore(pasta)` do app |
 | `opened(app)` | Contexto: escolhe a data e entrega `(pasta, data)` com o conteúdo daquele backup (ou `None` se voltar), apagada no fim. Para restaurar só uma parte (ex.: uma rotina do n8n) |
@@ -297,7 +297,7 @@ Endereços que os apps publicam para o Caddy do `network` (o app não precisa sa
 | `withdraw(app)` | Apaga o arquivo do app (no `remove` dele) |
 | `load()` | Todos os endereços publicados, com o app de origem; ignora arquivos inválidos com um aviso |
 
-Com o `network` instalado, a unidade `astroverso-network-routes.path` vê a mudança e recarrega o Caddy.
+Com o `network` instalado, a unidade `astroverso-server-network-routes.path` vê a mudança e recarrega o Caddy.
 
 ## units
 
@@ -319,7 +319,7 @@ A verificação de hora em hora dos apps, com avisos no Discord só quando algo 
 |---|---|
 | `Problem(nível, título, texto="", kind="")` | Um problema encontrado; `kind` agrupa títulos que mudam (ex.: "Cadeado vence em N dias"), para não repetir o aviso a cada dia |
 | `run(app, collect, botões, saudável)` | Chama `collect(estado_anterior)` → `{chave: Problem}` e avisa o que apareceu, mudou de nível ou de tipo, e o que se resolveu (✅). Aviso não entregue é tentado na próxima. Estado em `~/.astroverso/<app>/watch.json` |
-| `change(app, rótulo, porquê, o_quê)` | A `Change` do timer `astroverso-<app>-watch` (de hora em hora, a primeira 10 min depois de ligar), que roda `astroverso <app> action watch` |
+| `change(app, rótulo, porquê, o_quê)` | A `Change` do timer `astroverso-server-<app>-watch` (de hora em hora, a primeira 10 min depois de ligar), que roda `astroverso <app> action watch` |
 | `carry(estado, chave)` | Mantém um problema que não deu para conferir agora |
 | `summary(app)` | A tabela da verificação no resumo do app |
 

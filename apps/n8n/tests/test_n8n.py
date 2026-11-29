@@ -67,17 +67,17 @@ class N8nTest(unittest.TestCase):
         (folder / "service.py").write_text("print('mudou')")
         self.assertNotEqual(modules.digest(folder), before)
         spec = modules.spec(found[0])
-        self.assertEqual((spec.name, spec.network), ("astroverso-n8n-contas", "astroverso"))
-        self.assertEqual(spec.image, f"localhost/astroverso-n8n-contas:{modules.digest(folder)}")
+        self.assertEqual((spec.name, spec.network), ("astroverso-server-n8n-contas", "astroverso-server"))
+        self.assertEqual(spec.image, f"localhost/astroverso-server-n8n-contas:{modules.digest(folder)}")
         self.assertEqual(spec.ports, ())
         self.assertIn("/v1/saude", spec.health)
-        self.assertEqual(found[0].url, "http://astroverso-n8n-contas:8080")
+        self.assertEqual(found[0].url, "http://astroverso-server-n8n-contas:8080")
 
     def test_start_all_builds_and_drops_stale(self) -> None:
         make_module(self.modules, "contas")
         quadlets = self.home / "quadlets"
         quadlets.mkdir()
-        for name in ("astroverso-n8n-contas", "astroverso-n8n-velho", "astroverso-n8n-runners", "astroverso-n8n"):
+        for name in ("astroverso-server-n8n-contas", "astroverso-server-n8n-velho", "astroverso-server-n8n-runners", "astroverso-server-n8n"):
             (quadlets / f"{name}.container").write_text("x")
         calls: list[tuple] = []
         fake = mock.Mock(
@@ -85,12 +85,12 @@ class N8nTest(unittest.TestCase):
             start=lambda spec: calls.append(("start", spec.name)), remove=lambda name: calls.append(("remove", name)),
             remove_image=lambda image: calls.append(("rmi", image)),
         )
-        with mock.patch.object(modules, "container", fake), mock.patch.object(modules.run, "output", return_value=(0, "localhost/astroverso-n8n-contas:antigo\n")), \
+        with mock.patch.object(modules, "container", fake), mock.patch.object(modules.run, "output", return_value=(0, "localhost/astroverso-server-n8n-contas:antigo\n")), \
                 mock.patch.object(sys, "stdout", io.StringIO()):
             modules.start_all()
         self.assertEqual([call[0] for call in calls], ["build", "start", "rmi", "remove"])
-        self.assertEqual(calls[2], ("rmi", "localhost/astroverso-n8n-contas:antigo"))
-        self.assertEqual(calls[3], ("remove", "astroverso-n8n-velho"))
+        self.assertEqual(calls[2], ("rmi", "localhost/astroverso-server-n8n-contas:antigo"))
+        self.assertEqual(calls[3], ("remove", "astroverso-server-n8n-velho"))
 
     def test_connections_from_kit_contracts(self) -> None:
         with mock.patch.object(sys, "stdout", io.StringIO()):
@@ -102,13 +102,13 @@ class N8nTest(unittest.TestCase):
         secret = self.home / "senha-imap"
         secret.write_text("senha-imap\n")
         with mock.patch.object(sys, "stdout", io.StringIO()):
-            mailboxes.publish("mail", [mailboxes.Mailbox("inbox", "inbox@casa.com", "astroverso-mail", 31143, "inbox", str(secret))])
+            mailboxes.publish("mail", [mailboxes.Mailbox("inbox", "inbox@casa.com", "astroverso-server-mail", 31143, "inbox", str(secret))])
         config.save("n8n", {"HOOK_KEY": "chave-chamadas"})
         found, missing = connections.build()
         self.assertEqual(missing, [])
         self.assertEqual([item.id for item in found], ["astroversoEnvioEmail", "astroversoImapInbox", "astroversoDiscord", "astroversoChamadas"])
         imap = found[1]
-        self.assertEqual((imap.type, imap.data["host"], imap.data["port"], imap.data["password"]), ("imap", "astroverso-mail", 31143, "senha-imap"))
+        self.assertEqual((imap.type, imap.data["host"], imap.data["port"], imap.data["password"]), ("imap", "astroverso-server-mail", 31143, "senha-imap"))
         self.assertEqual(found[2].data, {"name": "Authorization", "value": "Bearer chave-discord"})
         self.assertEqual(found[0].detail, "POST https://envio.exemplo.dev/enviar")
         with mock.patch.object(n8n, "import_file", return_value=(0, "")) as imported, mock.patch.object(sys, "stdout", io.StringIO()):
@@ -153,7 +153,7 @@ class N8nTest(unittest.TestCase):
         self.assertTrue(secrets["N8N_ENCRYPTION_KEY"])
         self.assertEqual(config.read_env(n8n.runners_file()), {"N8N_RUNNERS_AUTH_TOKEN": secrets["N8N_RUNNERS_AUTH_TOKEN"]})
         self.assertEqual(n8n.secrets_file().stat().st_mode & 0o777, 0o600)
-        self.assertEqual(json.loads((routes.folder() / "n8n.json").read_text()), [{"host": "n8n.casa.com", "target": "http://astroverso-n8n:5678"}])
+        self.assertEqual(json.loads((routes.folder() / "n8n.json").read_text()), [{"host": "n8n.casa.com", "target": "http://astroverso-server-n8n:5678"}])
 
     def test_specs(self) -> None:
         config.save("n8n", {"HOST": "n8n.casa.com", "OWNER_EMAIL": "eu@casa.com"})
@@ -170,7 +170,7 @@ class N8nTest(unittest.TestCase):
         self.assertEqual((runners.requires, runners.env_file), ([n8n.NAME], n8n.runners_file()))
         self.assertEqual(runners.image.rsplit(":", 1)[1], main.image.rsplit(":", 1)[1])
         make_module(self.modules, "contas")
-        self.assertEqual([spec.name for spec in n8n.specs()], ["astroverso-n8n", "astroverso-n8n-runners", "astroverso-n8n-contas"])
+        self.assertEqual([spec.name for spec in n8n.specs()], ["astroverso-server-n8n", "astroverso-server-n8n-runners", "astroverso-server-n8n-contas"])
 
     def test_restore_workflow_as_copy(self) -> None:
         folder = self.home / "versao"

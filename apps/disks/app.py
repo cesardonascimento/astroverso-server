@@ -82,7 +82,7 @@ def watch_change() -> changes.Change:
     return kit_watch.change(
         APP, "Verificar os discos de hora em hora",
         "De hora em hora, confere se cada disco está montado, se responde e se tem espaço, e avisa no canal #disks do "
-        "Discord só quando algo muda (unidades do usuário astroverso-disks-watch).",
+        f"Discord só quando algo muda (unidades do usuário {kit_watch.name(APP)}).",
         "os discos",
     )
 

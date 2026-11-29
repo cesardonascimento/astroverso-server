@@ -1,7 +1,7 @@
 # Módulo contas
 
 A API das rotinas de contas a pagar do n8n: lê os QR Codes do Pix em PDFs e imagens e desenha o QR Code do Pix e o
-código de barras dos boletos. Container `astroverso-n8n-contas`, em `http://astroverso-n8n-contas:8080` (só na rede
+código de barras dos boletos. Container `astroverso-server-n8n-contas`, em `http://astroverso-server-n8n-contas:8080` (só na rede
 dos containers). Imagem com PyMuPDF (abre e desenha os PDFs, com senha), Pillow, zxing-cpp (lê os QR Codes) e segno
 (desenha o QR Code), versões fixadas no `Containerfile`.
 

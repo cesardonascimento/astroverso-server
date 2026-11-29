@@ -16,7 +16,7 @@ from kit import config, container, mailboxes, run, ui
 from . import cloudflare
 
 APP = "mail"
-NAME = "astroverso-mail"
+NAME = config.name(APP)
 IMAGE = "docker.io/dovecot/dovecot:2.4.5"
 USER = "inbox"
 IMAP_PORT = 31143

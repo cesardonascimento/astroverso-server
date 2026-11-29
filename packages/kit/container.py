@@ -6,9 +6,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from kit import distro, run, ui
+from kit import config, distro, run, ui
 
-NETWORK = "astroverso"
+NETWORK = config.PREFIX
 
 
 @dataclass(frozen=True)

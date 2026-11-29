@@ -186,7 +186,7 @@ class CloudAppTest(unittest.TestCase):
             outcome = run_in_pty(lambda: (app.install(reuse=False), installed, [call.args for call in install.call_args_list])[1:],
                                  [b"n\n", b"\n", b"\n", b"\n"], columns=160)
         self.assertEqual(outcome.code, 0, outcome.screen)
-        self.assertEqual(outcome.result[0], ["astroverso-cloud-sync.timer", "astroverso-cloud-watch.timer"])
+        self.assertEqual(outcome.result[0], ["astroverso-server-cloud-sync.timer", "astroverso-server-cloud-watch.timer"])
         self.assertEqual(outcome.result[1], [[["rclone"]]])
         self.assertIn("ligue o backup depois", outcome.screen)
         self.assertIn("Resumo da nuvem", outcome.screen)
@@ -201,8 +201,8 @@ class CloudAppTest(unittest.TestCase):
 
     def test_items_and_actions(self) -> None:
         self.assertEqual([(item.id, item.danger) for item in app.items()], [("sync", True), ("watch", False), ("backup", False)])
-        self.assertIn("cloud action sync-timer", app._timer_units("sync")["astroverso-cloud-sync.service"])
-        self.assertIn("OnCalendar=*-*-* 08,10,12,14,16,18,20:00:00", app._timer_units("sync")["astroverso-cloud-sync.timer"])
+        self.assertIn("cloud action sync-timer", app._timer_units("sync")["astroverso-server-cloud-sync.service"])
+        self.assertIn("OnCalendar=*-*-* 08,10,12,14,16,18,20:00:00", app._timer_units("sync")["astroverso-server-cloud-sync.timer"])
         self.assertEqual([(a.id, a.remote) for a in app.actions() if a.menu],
                          [("summary", True), ("accounts", False), ("jobs", False), ("sync", True), ("release", False),
                           ("changes", False), ("watch", True), ("backup-now", True), ("restore-version", False)])

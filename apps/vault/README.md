@@ -7,7 +7,7 @@ arquivos dele (a fotografia do disco, uma sincronização com a nuvem). **Quem m
 `vault` só guarda a ligação com o Nextcloud e a senha dos backups. O aviso sai no canal `#vault` do Discord.
 
 ```
-app (timer astroverso-<app>-backup, 01:MM)
+app (timer astroverso-server-<app>-backup, 01:MM)
   └─ backup(pasta) em ~/.astroverso/.backups/<app>/
        └─ tar --zstd + gpg (senha dos backups) ──WebDAV──▶ Nextcloud: <pasta>/<máquina>/<AAAA-MM-DD>/<app>.tar.zst.gpg
 ```
@@ -33,7 +33,7 @@ app (timer astroverso-<app>-backup, 01:MM)
 | Pacotes `gnupg2` e `zstd` | Criptografar e compactar os backups |
 | `~/.astroverso/vault.env` (`600`: endereço, usuário, senha de app, pasta, senha dos backups) | A ligação usada por todos os apps desta máquina (`kit.vault`) |
 | `~/.astroverso/vault/` (`.env` vazio) | A marca de instalado e as respostas das mudanças |
-| Unidades do usuário `astroverso-vault-backup.timer` e `.service` (perguntada) | O backup do próprio app |
+| Unidades do usuário `astroverso-server-vault-backup.timer` e `.service` (perguntada) | O backup do próprio app |
 
 | Fora da máquina | Por quê |
 |---|---|

@@ -10,9 +10,9 @@ códigos de barras das contas a pagar).
 
 | Container | Imagem | Para quê |
 |---|---|---|
-| `astroverso-n8n` | `n8nio/n8n:<versão>` | Editor, agendamentos e execuções, na porta 5678 só da rede dos containers |
-| `astroverso-n8n-runners` | `n8nio/runners:<versão>` (a mesma) | Roda o código dos nós Code (JavaScript e Python) separado do n8n |
-| `astroverso-n8n-<módulo>` | `localhost/astroverso-n8n-<módulo>:<resumo>` | Um por módulo de `modules/`, em `http://astroverso-n8n-<módulo>:8080` |
+| `astroverso-server-n8n` | `n8nio/n8n:<versão>` | Editor, agendamentos e execuções, na porta 5678 só da rede dos containers |
+| `astroverso-server-n8n-runners` | `n8nio/runners:<versão>` (a mesma) | Roda o código dos nós Code (JavaScript e Python) separado do n8n |
+| `astroverso-server-n8n-<módulo>` | `localhost/astroverso-server-n8n-<módulo>:<resumo>` | Um por módulo de `modules/`, em `http://astroverso-server-n8n-<módulo>:8080` |
 
 Versão fixada em `n8n.py`. Banco SQLite em `~/.astroverso/n8n/data`.
 
@@ -61,11 +61,11 @@ externa) você cadastra no próprio n8n: o backup leva junto, criptografadas.
 
 | Mudança | Por quê |
 |---|---|
-| Podman e *linger*; os containers acima por Quadlet, na rede `astroverso`, sem porta na máquina | O n8n, o executor e os módulos; o Caddy chega no n8n pelo nome |
+| Podman e *linger*; os containers acima por Quadlet, na rede `astroverso-server`, sem porta na máquina | O n8n, o executor e os módulos; o Caddy chega no n8n pelo nome |
 | `~/.astroverso/n8n/` (`.env` com as respostas e a chave das chamadas, `commands.json` com os comandos do Discord, `n8n.env` e `runners.env` `600` com a chave de criptografia e o token, `owner_password_hash`, `data/` com o banco) | A configuração e as rotinas |
 | `~/.astroverso/routes/n8n.json` | O endereço publicado para o Caddy |
-| Unidades do usuário `astroverso-n8n-watch.timer` e `.service` (perguntada) | A verificação de hora em hora |
-| Unidades do usuário `astroverso-n8n-backup.timer` e `.service` (perguntada) | O backup diário (abaixo) |
+| Unidades do usuário `astroverso-server-n8n-watch.timer` e `.service` (perguntada) | A verificação de hora em hora |
+| Unidades do usuário `astroverso-server-n8n-backup.timer` e `.service` (perguntada) | O backup diário (abaixo) |
 
 ## Versões das rotinas
 

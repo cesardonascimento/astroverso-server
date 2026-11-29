@@ -156,7 +156,7 @@ def days(dav: Dav, folder: str) -> list[str]:
 
 
 def unit(app: str, part: str = "") -> str:
-    return f"astroverso-{app}-backup" + (f"-{part}" if part else "")
+    return config.name(app, "backup", *([part] if part else []))
 
 
 def minute(app: str) -> int:

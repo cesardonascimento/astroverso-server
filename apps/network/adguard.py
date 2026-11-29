@@ -10,7 +10,7 @@ from kit import changes, config, container, distro, docs, net, run, ui, validate
 from . import tailscale
 
 APP = "network"
-NAME = "astroverso-network-adguard"
+NAME = config.name(APP, "adguard")
 IMAGE = "docker.io/adguard/adguardhome:v0.107.80"
 HASHER = "docker.io/library/caddy:2.11.9-alpine"
 WEB_PORT = 8080

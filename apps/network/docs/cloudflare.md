@@ -58,5 +58,5 @@ O Caddy continua tentando sozinho. O **Resumo da rede** mostra a validade do cad
 completo aparece com:
 
 ```
-journalctl --user -u astroverso-network-caddy -n 100
+journalctl --user -u astroverso-server-network-caddy -n 100
 ```

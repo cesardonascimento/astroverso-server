@@ -14,15 +14,15 @@ from kit import changes, config, container, distro, docs, routes as published, r
 from . import adguard
 
 APP = "network"
-NAME = "astroverso-network-caddy"
+NAME = config.name(APP, "caddy")
 VERSION = "2.11.9"
 CLOUDFLARE_VERSION = "v0.2.4"
-IMAGE = f"localhost/astroverso-network-caddy:{VERSION}-{CLOUDFLARE_VERSION}"
+IMAGE = f"localhost/{NAME}:{VERSION}-{CLOUDFLARE_VERSION}"
 BASE = f"docker.io/library/caddy:{VERSION}-alpine"
 BUILDER = f"docker.io/library/caddy:{VERSION}-builder-alpine"
 CONTAINERFILE = Path(__file__).with_name("caddy.Containerfile")
 DOCS = Path(__file__).with_name("docs")
-WATCH = "astroverso-network-routes"
+WATCH = config.name(APP, "routes")
 API = "https://api.cloudflare.com/client/v4"
 HOST = "host.containers.internal"
 PORTS = ["http", "https", "443/udp"]

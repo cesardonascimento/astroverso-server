@@ -11,6 +11,11 @@ from kit import run, ui, validate
 
 APP = re.compile(r"^[a-z][a-z0-9-]*$")
 KEY = re.compile(r"^[A-Z][A-Z0-9_]*$")
+PREFIX = "astroverso-server"
+
+
+def name(*parts: str) -> str:
+    return "-".join((PREFIX, *parts))
 
 
 def home() -> Path:

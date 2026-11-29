@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from kit import changes, container, mailboxes, ui, units
+from kit import changes, config, container, mailboxes, ui, units
 
 from . import nextcloud
 
 PREFIX = "Astroverso "
-UNIT = "astroverso-nextcloud-mailboxes"
+UNIT = config.name("nextcloud", "mailboxes")
 COMMAND = Path(__file__).resolve().parents[2] / "astroverso"
 SECRET = "ASTROVERSO_SECRET"
 

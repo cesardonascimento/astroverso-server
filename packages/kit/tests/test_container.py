@@ -86,7 +86,7 @@ class ContainerTest(unittest.TestCase):
     def test_render(self) -> None:
         text = container.render(SPEC)
         self.assertIn("ContainerName=astroverso-teste\n", text)
-        self.assertIn("Network=astroverso.network\n", text)
+        self.assertIn("Network=astroverso-server.network\n", text)
         self.assertIn("Volume=/dados/conf:/conf:Z\n", text)
         self.assertIn("PublishPort=8080:80\n", text)
         self.assertIn('Environment="FRASE=com espaço"\n', text)
@@ -112,8 +112,8 @@ class ContainerTest(unittest.TestCase):
         fake = self.use(FakeRun(states=["starting", "healthy"]))
         container.start(SPEC)
         files = sorted(path.name for path in container.quadlets().iterdir())
-        self.assertEqual(files, ["astroverso-teste.container", "astroverso.network"])
-        self.assertEqual((container.quadlets() / "astroverso.network").read_text(), "[Network]\nNetworkName=astroverso\n")
+        self.assertEqual(files, ["astroverso-server.network", "astroverso-teste.container"])
+        self.assertEqual((container.quadlets() / "astroverso-server.network").read_text(), "[Network]\nNetworkName=astroverso-server\n")
         self.assertIn(("podman", "pull", "-q", SPEC.image), fake.calls)
         self.assertIn(("systemctl", "--user", "daemon-reload"), fake.calls)
         self.assertIn(("systemctl", "--user", "restart", "astroverso-teste.service"), fake.calls)
@@ -143,7 +143,7 @@ class ContainerTest(unittest.TestCase):
         with mock.patch.object(sys, "stdout", out):
             container.remove_image("docker.io/library/existe-em-uso:1")
         self.assertIn("ficou: outro container ainda a usa", out.getvalue())
-        self.assertIn(("podman", "network", "rm", "astroverso"), fake.calls)
+        self.assertIn(("podman", "network", "rm", "astroverso-server"), fake.calls)
 
     def test_remove_keeps_shared_network(self) -> None:
         self.use(FakeRun())
@@ -152,8 +152,8 @@ class ContainerTest(unittest.TestCase):
         container.start(other)
         fake = self.use(FakeRun())
         container.remove("astroverso-teste")
-        self.assertTrue((container.quadlets() / "astroverso.network").exists())
-        self.assertNotIn(("podman", "network", "rm", "astroverso"), fake.calls)
+        self.assertTrue((container.quadlets() / "astroverso-server.network").exists())
+        self.assertNotIn(("podman", "network", "rm", "astroverso-server"), fake.calls)
 
     def test_prepare_linger(self) -> None:
         fake = self.use(FakeRun(linger="no"))

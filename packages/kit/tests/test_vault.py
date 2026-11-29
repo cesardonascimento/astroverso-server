@@ -248,8 +248,8 @@ class VaultTest(unittest.TestCase):
             item.apply()
             install.assert_called_once()
         texts = vault.units_text("nuvem")
-        self.assertIn(f"OnCalendar=*-*-* 01:{vault.minute('nuvem'):02d}:00", texts["astroverso-nuvem-backup.timer"])
-        self.assertIn("nuvem action backup-now", texts["astroverso-nuvem-backup.service"])
+        self.assertIn(f"OnCalendar=*-*-* 01:{vault.minute('nuvem'):02d}:00", texts["astroverso-server-nuvem-backup.timer"])
+        self.assertIn("nuvem action backup-now", texts["astroverso-server-nuvem-backup.service"])
 
     @unittest.skipUnless(shutil.which("gpg") and shutil.which("podman") and shutil.which("zstd"), "sem gpg, podman ou zstd")
     def test_real_pack(self) -> None:
