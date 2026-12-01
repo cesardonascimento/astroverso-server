@@ -14,8 +14,9 @@ Nos exemplos, `<domínio>` é o domínio principal. O assistente do Proton mostr
   Se ela ainda estiver no domínio principal, use a ação **Trocar o endereço da caixa** do app `mail`: ela muda a
   caixa para o subdomínio e oferece desligar o Email Routing do domínio principal.
 - Um plano pago do Proton com domínio próprio (o Mail Plus aceita 1 domínio; o Unlimited, 3).
-- Não mexa nos registros do subdomínio `server` (MX, TXT e `_domainkey` com `server` no nome): são da caixa das
-  automações, criados pela Cloudflare.
+- Não mexa nos registros do subdomínio `server` (MX e TXT com `server` no nome) nem no `cf2024-1._domainkey`: são da
+  caixa das automações, criados pela Cloudflare (o DKIM `cf2024-1` assina os envios do Astroverso e não conflita com os
+  do Proton).
 
 ## 1. Adicionar o domínio no Proton
 
@@ -34,7 +35,7 @@ Proton. Nos registros **CNAME**, deixe o **Proxy status** desligado (**DNS only*
 | TXT | `@` | `protonmail-verification=...` | Prova que o domínio é seu |
 | MX | `@` | `mail.protonmail.ch`, prioridade 10 | Recebe os e-mails |
 | MX | `@` | `mailsec.protonmail.ch`, prioridade 20 | Servidor reserva |
-| TXT | `@` | `v=spf1 include:_spf.protonmail.ch ~all` | Só pode haver um `v=spf1` em `@`: se já existir, edite |
+| TXT | `@` | `v=spf1 include:_spf.protonmail.ch ~all` | Só pode haver um `v=spf1` em `@`: edite o que já existe (o da Cloudflare, `include:_spf.mx.cloudflare.net`, fica depois de desligar o Email Routing) |
 | CNAME | `protonmail._domainkey` | o do assistente | DKIM (assinatura dos envios) |
 | CNAME | `protonmail2._domainkey` | o do assistente | DKIM |
 | CNAME | `protonmail3._domainkey` | o do assistente | DKIM |

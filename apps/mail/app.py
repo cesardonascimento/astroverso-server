@@ -306,7 +306,8 @@ def change_address() -> None:
     ):
         try:
             cloudflare.routing_disable(token, old_zone, old_domain, old_zone_name)
-            ui.ok(f"Email Routing desligado em {old_domain} (os MX e o SPF da Cloudflare saíram)")
+            ui.ok(f"Email Routing desligado em {old_domain} (os MX da Cloudflare saíram)")
+            ui.note(f"O SPF da Cloudflare fica em {old_domain}: troque-o pelo do novo provedor (só pode haver um v=spf1).")
         except cloudflare.CloudflareError as problem:
             ui.warn(f"o Email Routing de {old_domain} ficou: {problem} (desligue pelo painel da Cloudflare)")
         _routing(address)

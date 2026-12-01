@@ -67,7 +67,8 @@ desviaria todos esses e-mails para a Cloudflare. Nesse caso, use outro subdomín
 **Trocar o endereço** (ex.: uma caixa que ainda está no domínio principal): a ação **Trocar o endereço da caixa** liga
 o Email Routing no endereço novo, move a regra, republica o Worker com o novo remetente e atualiza a conta do Nextcloud
 Mail. Os e-mails já guardados continuam na caixa. Quando o domínio muda, ela oferece desligar o Email Routing do
-antigo (tira os MX e o SPF da Cloudflare dele), o que libera o domínio principal para outro provedor. Depois, troque
+antigo (tira os MX da Cloudflare dele), o que libera o domínio principal para outro provedor. O TXT do SPF da
+Cloudflare (`v=spf1 include:_spf.mx.cloudflare.net ~all`) fica: troque-o pelo do novo provedor. Depois, troque
 os filtros que encaminhavam para o endereço antigo.
 
 Para conferir à mão: painel da Cloudflare → o domínio → **Email** → **Email Routing**. Depois da instalação, aparece
