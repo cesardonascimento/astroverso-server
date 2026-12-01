@@ -170,8 +170,10 @@ Tailscale, AdGuard e Caddy num app só, sempre os três juntos (`apps/network/`,
 ### App `mail`
 
 - Caixa só de entrada para automações (Cloudflare Email Routing → Worker `astroverso-mail` → KV → busca de 5 em 5 min
-  com "campainha" → Dovecot `astroverso-server-mail`) e envio agnóstico pelo mesmo Worker (`kit.mail.send`, de qualquer
-  máquina com o endereço e a chave; só para destinatários confirmados na conta da Cloudflare).
+  com "campainha" → Dovecot `astroverso-server-mail`), no subdomínio `server.<domínio>` (`inbox@server.<domínio>`,
+  decisão do usuário: o domínio principal fica com uma caixa de verdade no Proton, sem passar pela máquina nem pelo
+  Bridge) e envio agnóstico pelo mesmo Worker (`kit.mail.send`, de qualquer máquina com o endereço e a chave; só para
+  destinatários confirmados na conta da Cloudflare).
 - Modos: caixa (uma máquina) e só envio. Token próprio da Cloudflare com sete permissões (`docs/cloudflare.md`).
 - A caixa é publicada em `~/.astroverso/mailboxes/` (`kit.mailboxes`); o Nextcloud cria a conta no Mail sozinho
   (decisão do usuário: apps separados, ligados pelo contrato, como o Caddy e os endereços).

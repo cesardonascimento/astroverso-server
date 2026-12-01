@@ -95,6 +95,7 @@ class FakeCloudflare:
 
     def rule_delete(self, token, zone_id, address):
         self.record("rule_delete", address)
+        return True
 
     def routing_disable(self, token, zone_id, domain, zone_name):
         self.record("routing_disable", domain)
@@ -168,20 +169,21 @@ class MailAppTest(unittest.TestCase):
         self.assertEqual(outcome.code, 0, outcome.screen)
         calls, saved, left = outcome.result
         values = config.load("mail")
-        self.assertEqual((values["MODE"], values["MAIL_ADDRESS"], values["ALLOWED_DOMAINS"]), ("server", "inbox@casa.com", "gmail.com,empresa.com.br"))
+        self.assertEqual((values["MODE"], values["MAIL_ADDRESS"], values["ALLOWED_DOMAINS"]), ("server", "inbox@server.casa.com", "gmail.com,empresa.com.br"))
         self.assertEqual(values["SEND_URL"], "https://astroverso-mail.teste.workers.dev")
-        self.assertIn(["routing_enable", "casa.com"], calls)
-        self.assertIn(["worker_publish", "kv1", "gmail.com,empresa.com.br", "inbox@casa.com", True], calls)
-        self.assertIn(["rule_ensure", "inbox@casa.com"], calls)
+        self.assertIn(["routing_enable", "server.casa.com"], calls)
+        self.assertIn(["worker_publish", "kv1", "gmail.com,empresa.com.br", "inbox@server.casa.com", True], calls)
+        self.assertIn(["rule_ensure", "inbox@server.casa.com"], calls)
         self.assertEqual(saved, [["-u", "inbox"], ["-u", "inbox", "-m", "Quarentena"]])
         self.assertEqual(left, ["campainha"])
         self.assertEqual(mail.settings()["MAIL_URL"], "https://astroverso-mail.teste.workers.dev")
         [box] = mailboxes.load()
-        self.assertEqual((box.address, box.host, box.port, box.user), ("inbox@casa.com", mailbox.NAME, 31143, "inbox"))
+        self.assertEqual((box.address, box.host, box.port, box.user), ("inbox@server.casa.com", mailbox.NAME, 31143, "inbox"))
         self.assertEqual(mailbox.password_file().stat().st_mode & 0o777, 0o600)
         self.assertIn("a Cloudflare não aceitou esse token", outcome.screen)
         self.assertIn("docs/cloudflare.md#criar-o-token", outcome.screen)
         self.assertIn("docs/encaminhamento.md", outcome.screen)
+        self.assertIn("docs/proton.md", outcome.screen)
         self.assertIn("Buscar os e-mails de 5 em 5 minutos, das 08:00 às 20:00? [S/n]", outcome.screen)
         self.assertNotIn("token-bom", outcome.screen)
 
@@ -190,7 +192,7 @@ class MailAppTest(unittest.TestCase):
         keys = [b"\r", b"\n", b"gmail.com\n", b"token-bom\n"]
         outcome = run_in_pty(lambda: app.install(reuse=False), keys, columns=200)
         self.assertNotEqual(outcome.code, 0)
-        self.assertIn("casa.com já recebe e-mail por aspmx.l.google.com", outcome.screen)
+        self.assertIn("server.casa.com já recebe e-mail por aspmx.l.google.com", outcome.screen)
         self.assertIn("docs/cloudflare.md#email-routing", outcome.screen)
 
     def test_scheduled_fetch_uses_doorbell(self) -> None:
@@ -248,11 +250,32 @@ class MailAppTest(unittest.TestCase):
         self.assertIn("os e-mails ficaram em", outcome.screen)
         self.assertTrue((mailbox.vmail() / "carta").exists())
 
+    def test_change_address_frees_main_domain(self) -> None:
+        config.save("mail", {"MODE": "server", "CLOUDFLARE_API_TOKEN": "token-bom", "ACCOUNT_ID": "conta1", "KV_ID": "kv1",
+                             "ZONE_ID": "zona1", "ZONE_NAME": "casa.com", "MAIL_ADDRESS": "inbox@casa.com",
+                             "ALLOWED_DOMAINS": "gmail.com", "SEND_KEY": "chave"})
+        self.cf.mx_records = []
+        outcome = run_in_pty(lambda: (app.change_address(), self.cf.calls)[1], [b"\n", b"\n"], columns=200)
+        self.assertEqual(outcome.code, 0, outcome.screen)
+        self.assertEqual(config.load("mail")["MAIL_ADDRESS"], "inbox@server.casa.com")
+        self.assertEqual(outcome.result[:5], [
+            ["routing_enable", "server.casa.com"],
+            ["rule_ensure", "inbox@server.casa.com"],
+            ["worker_publish", "kv1", "gmail.com", "inbox@server.casa.com", True],
+            ["rule_delete", "inbox@casa.com"],
+            ["routing_disable", "casa.com"],
+        ])
+        [box] = mailboxes.load()
+        self.assertEqual(box.address, "inbox@server.casa.com")
+        self.assertIn("Desligar o Email Routing em casa.com?", outcome.screen)
+        self.assertIn("docs/encaminhamento.md", outcome.screen)
+
     def test_actions(self) -> None:
         config.save("mail", {"MODE": "server"})
         ids = [(a.id, a.remote, a.menu) for a in app.actions()]
         self.assertIn(("fetch", True, True), ids)
         self.assertIn(("fetch-scheduled", False, False), ids)
+        self.assertIn(("address", False, True), ids)
         self.assertIn(("reprocess-recent", True, False), ids)
 
 

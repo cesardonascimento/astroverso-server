@@ -4,14 +4,15 @@ O app `mail` usa três recursos da Cloudflare, todos no plano gratuito, e cria e
 
 | Recurso | Para quê |
 |---|---|
-| **Email Routing** | Recebe os e-mails do endereço da caixa (ex.: `inbox@<domínio>`) e os entrega ao Worker |
+| **Email Routing** | Recebe os e-mails do endereço da caixa (ex.: `inbox@server.<domínio>`) e os entrega ao Worker |
 | **Worker** `astroverso-mail` | Confere o remetente, guarda cada e-mail no KV e envia os e-mails dos apps (`/enviar`) |
 | **KV** `astroverso-mail` | Guarda cada e-mail até a caixa da máquina buscá-lo |
 
 A única coisa que você faz no site é **criar o token** e, depois, **confirmar os destinatários**. Requisito: o DNS do
 domínio na Cloudflare (o mesmo do Caddy serve).
 
-Nos exemplos, `<domínio>` é o domínio do endereço da caixa. O instalador mostra os valores certos na tela.
+Nos exemplos, `<domínio>` é o domínio principal, e a caixa fica no subdomínio `server.<domínio>`. O instalador mostra
+os valores certos na tela.
 
 ## Criar o token
 
@@ -37,7 +38,7 @@ apaga só ele).
 
    Dica: no 2º campo, dá para digitar parte do nome (ex.: `KV`, `Routing`) para filtrar a lista.
 6. Em **Account Resources**, deixe **Include** e escolha **a sua conta**.
-7. Em **Zone Resources**, escolha **Include** → **Specific zone** → `<domínio>`.
+7. Em **Zone Resources**, escolha **Include** → **Specific zone** → `<domínio>` (o subdomínio fica dentro dessa zona).
 8. Deixe **Client IP Address Filtering** vazio (o IP de casa muda).
 9. Em **TTL**, deixe sem data de fim. Se o token expirar, os e-mails param de chegar e de ser enviados.
 10. Clique em **Continue to summary**. Confira: as sete permissões, a sua conta e a zona `<domínio>`.
@@ -53,18 +54,24 @@ valer com a permissão nova, sem trocar nada na máquina.
 ## Email Routing
 
 **Para que serve:** é o serviço da Cloudflare que recebe e-mails num domínio seu sem servidor de e-mail. Ao ligar, a
-Cloudflare cria (e trava) os registros **MX** e **SPF** do domínio, apontando para ela.
+Cloudflare cria (e trava) os registros **MX** e **SPF** daquele nome, apontando para ela.
 
-O instalador liga sozinho quando o domínio **não tem nenhum MX**. Se o domínio **já recebe e-mail** por outro
-serviço (Gmail do Google Workspace, Outlook, o e-mail do provedor do domínio...), o instalador **para sem mudar
-nada**: ligar o Email Routing desviaria todos esses e-mails para a Cloudflare. Nesse caso:
+**Por que um subdomínio:** o Email Routing fica só em `server.<domínio>`, e o domínio principal fica livre para uma
+caixa de e-mail de verdade (como a do Proton: [proton.md](proton.md)). Os MX são por nome: o subdomínio recebe pela
+Cloudflare, e o domínio principal, pelo provedor dele.
 
-- use um endereço num domínio sem outro e-mail (o domínio do Astroverso, se ele não tem e-mail, é o ideal); ou
-- use um subdomínio (ex.: `inbox@mail.<domínio>`): o Email Routing pode ficar só nele, sem mexer no e-mail do domínio
-  principal.
+O instalador liga sozinho quando o nome do endereço **não tem nenhum MX**. Se ele **já recebe e-mail** por outro
+serviço (Proton, Gmail do Google Workspace, Outlook...), o instalador **para sem mudar nada**: ligar o Email Routing
+desviaria todos esses e-mails para a Cloudflare. Nesse caso, use outro subdomínio.
+
+**Trocar o endereço** (ex.: uma caixa que ainda está no domínio principal): a ação **Trocar o endereço da caixa** liga
+o Email Routing no endereço novo, move a regra, republica o Worker com o novo remetente e atualiza a conta do Nextcloud
+Mail. Os e-mails já guardados continuam na caixa. Quando o domínio muda, ela oferece desligar o Email Routing do
+antigo (tira os MX e o SPF da Cloudflare dele), o que libera o domínio principal para outro provedor. Depois, troque
+os filtros que encaminhavam para o endereço antigo.
 
 Para conferir à mão: painel da Cloudflare → o domínio → **Email** → **Email Routing**. Depois da instalação, aparece
-lá a regra `inbox@<domínio>` → **Send to a Worker** → `astroverso-mail`.
+lá a regra `<caixa>` → **Send to a Worker** → `astroverso-mail`.
 
 ## Destinatários
 
@@ -108,6 +115,6 @@ que você marcar (de instalações antigas, por exemplo). Apagar um KV apaga os 
 | Sintoma | O que conferir |
 |---|---|
 | E-mails não chegam e o Resumo mostra "Token recusado" | O token foi apagado ou expirou: crie outro (acima) e reinstale o app `mail` |
-| O instalador parou em "já recebe e-mail por ..." | O domínio tem MX de outro serviço: veja **Email Routing** acima |
+| O instalador parou em "já recebe e-mail por ..." | O nome do endereço tem MX de outro serviço: veja **Email Routing** acima |
 | E-mail encaminhado foi para a Quarentena | O domínio de quem encaminha não está na lista: ação **Domínios autorizados** |
 | Envio volta com "not a verified address" | O destinatário ainda não clicou no link da Cloudflare: veja **Destinatários** |

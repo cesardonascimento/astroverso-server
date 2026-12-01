@@ -21,6 +21,7 @@ FETCH = config.name(APP, "fetch")
 CALENDAR = ("*-*-* 08..19:00/5:00", "*-*-* 20:00:00")
 BUTTONS = (("Resumo do e-mail", "mail:summary"), ("Buscar agora", "mail:fetch"))
 COMMAND = Path(__file__).resolve().parents[2] / "astroverso"
+SUBDOMAIN = "server"
 
 
 def values() -> dict[str, str]:
@@ -169,16 +170,25 @@ def _cloudflare(address: str) -> None:
     ui.ok(f"regra do Email Routing: {address} → Worker {cloudflare.WORKER}")
 
 
+def _default_address() -> str:
+    return f"inbox@{SUBDOMAIN}.{config.domain()}"
+
+
+def _address_note() -> None:
+    ui.note(
+        f"O endereço que recebe os e-mails das automações. O padrão fica num subdomínio ({SUBDOMAIN}.<domínio>): a "
+        "Cloudflare passa a receber todo e-mail desse subdomínio, e o domínio principal fica livre para uma caixa de "
+        "e-mail de verdade, como a do Proton."
+    )
+    ui.link("caixa do Proton no domínio principal", docs.link(DOCS / "proton.md"))
+
+
 def _ask(reuse: bool) -> str:
     current = values()
     if reuse and current.get("MAIL_ADDRESS") and current.get("ALLOWED_DOMAINS"):
         return current["MAIL_ADDRESS"]
-    domain = config.domain()
-    ui.note(
-        "O endereço que recebe os e-mails. Use um domínio que não tenha outro e-mail (o do Astroverso serve): a "
-        "Cloudflare passa a receber todo e-mail dele."
-    )
-    address = ui.ask("endereço da caixa", default=current.get("MAIL_ADDRESS") or f"inbox@{domain}", validate=validate.email)
+    _address_note()
+    address = ui.ask("endereço da caixa", default=current.get("MAIL_ADDRESS") or _default_address(), validate=validate.email)
     ui.note(
         "Só e-mails desses domínios, com remetente comprovado (SPF ou DMARC), vão para a entrada. O resto vai para a "
         "pasta Quarentena. Coloque o domínio do e-mail que vai encaminhar para a caixa (ex.: gmail.com)."
@@ -261,6 +271,47 @@ def install(reuse: bool | None = None) -> None:
     else:
         _client(again)
     summary()
+
+
+def change_address() -> None:
+    current = values()
+    token, old = current["CLOUDFLARE_API_TOKEN"], current["MAIL_ADDRESS"]
+    old_zone, old_zone_name = current["ZONE_ID"], current["ZONE_NAME"]
+    old_domain = old.split("@", 1)[1]
+    ui.note(
+        f"Hoje a caixa recebe em {old}. Os e-mails já guardados continuam na caixa; a regra da Cloudflare, o remetente "
+        "dos envios e a conta do Nextcloud Mail passam para o endereço novo."
+    )
+    _address_note()
+    address = ui.ask("novo endereço da caixa", default=_default_address(), validate=validate.email)
+    if address.lower() == old.lower():
+        ui.info(f"a caixa já recebe em {old}: nada mudou")
+        return
+    domain = address.split("@", 1)[1]
+    try:
+        zone_id, account, zone_name = cloudflare.zone(token, domain)
+    except cloudflare.CloudflareError as problem:
+        ui.fail(str(problem))
+    config.save(APP, {"ZONE_ID": zone_id, "ACCOUNT_ID": account, "ZONE_NAME": zone_name, "MAIL_ADDRESS": address})
+    _routing(address)
+    cloudflare.rule_ensure(token, zone_id, address)
+    ui.ok(f"regra do Email Routing: {address} → Worker {cloudflare.WORKER}")
+    publish_worker()
+    mailbox.publish(address)
+    if cloudflare.rule_delete(token, old_zone, old):
+        ui.ok(f"regra do Email Routing de {old} removida")
+    if domain != old_domain and ui.confirm(
+        f"Desligar o Email Routing em {old_domain}? Libera o domínio para outra caixa de e-mail (como a do Proton); "
+        f"e-mails para {old_domain} deixam de chegar pela Cloudflare.", default=True
+    ):
+        try:
+            cloudflare.routing_disable(token, old_zone, old_domain, old_zone_name)
+            ui.ok(f"Email Routing desligado em {old_domain} (os MX e o SPF da Cloudflare saíram)")
+        except cloudflare.CloudflareError as problem:
+            ui.warn(f"o Email Routing de {old_domain} ficou: {problem} (desligue pelo painel da Cloudflare)")
+        _routing(address)
+    ui.note(f"Troque para {address} os filtros que encaminham e-mails para {old}.")
+    ui.link("passo a passo do encaminhamento", docs.link(DOCS / "encaminhamento.md"))
 
 
 def fetch_now() -> None:
@@ -508,6 +559,7 @@ def actions() -> list[Action]:
         Action("recipients", "Destinatários de e-mail", recipients),
         Action("reprocess", "Reprocessar e-mails", reprocess),
         Action("reprocess-recent", "Reprocessar os e-mails dos últimos 30 dias", reprocess_recent, remote=True, confirm=True, menu=False),
+        Action("address", "Trocar o endereço da caixa", change_address),
         Action("key", "Mostrar o endereço e a chave de envio", show_key),
         Action("cleanup", "Limpar Workers e KV antigos da Cloudflare", cleanup),
         Action("changes", "Mudanças no sistema", manage),

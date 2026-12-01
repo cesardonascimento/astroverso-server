@@ -1,6 +1,6 @@
 # Encaminhar e-mails para a caixa
 
-A caixa do Astroverso (ex.: `inbox@<domínio>`) é só de entrada: ela recebe o que você **encaminha** do seu e-mail de
+A caixa do Astroverso (ex.: `inbox@server.<domínio>`) é só de entrada: ela recebe o que você **encaminha** do seu e-mail de
 sempre. O jeito recomendado é um **filtro** que encaminha só os e-mails que interessam às automações (contas,
 boletos, faturas), e não o e-mail inteiro.
 
@@ -10,7 +10,7 @@ Nos exemplos, `<caixa>` é o endereço da caixa. O instalador mostra o valor cer
 
 Só entram na entrada da caixa e-mails com remetente comprovado (SPF ou DMARC) e de um **domínio autorizado**. Num
 encaminhamento, o remetente que conta é **quem encaminha**: no Gmail, o seu endereço `@gmail.com`; no Outlook,
-`@outlook.com` ou `@hotmail.com`; num e-mail com domínio próprio, o seu domínio. Coloque esse domínio na pergunta
+`@outlook.com` ou `@hotmail.com`; num e-mail com domínio próprio (como o Proton no domínio principal), o seu domínio. Coloque esse domínio na pergunta
 **domínios autorizados** da instalação (ou na ação **Domínios autorizados**). O resto vai para a pasta
 **Quarentena** da caixa, sem se perder.
 
@@ -58,6 +58,24 @@ Para mandar um e-mail antigo à caixa, abra-o e use **Encaminhar** normalmente, 
 
 O Outlook não pede confirmação do endereço. Algumas contas novas têm o encaminhamento automático bloqueado por um
 tempo: se a regra não encaminhar, tente de novo em alguns dias.
+
+## Proton
+
+O encaminhamento automático é dos planos pagos do Proton e roda nos servidores dele (sem Bridge nem nada na máquina).
+
+1. Em <https://account.proton.me>, **Configurações** → **Proton Mail** → **Encaminhamento automático** (*Forward
+   emails*) → **Adicionar encaminhamento**.
+2. Escolha de qual endereço encaminhar e digite `<caixa>` como destino.
+3. Adicione as condições que identificam os e-mails (remetente, assunto), para mandar só o que interessa às
+   automações, e salve.
+4. O Proton manda para a caixa um pedido de confirmação. Ele cai na **Quarentena** (o domínio do Proton não está na
+   lista de autorizados): rode **Buscar os e-mails agora** no app `mail`, abra o e-mail no Nextcloud Mail (pasta
+   **Quarentena**) e aceite o encaminhamento pelo link.
+
+**Domínio autorizado:** no encaminhamento do Proton, o remetente que a Cloudflare enxerga pode ser o seu domínio ou um
+domínio do Proton. Encaminhe um primeiro e-mail e, se ele cair na **Quarentena**, veja o motivo no cabeçalho
+`X-Astroverso-Mail` (`domínio fora da lista: <remetente>`) e autorize esse domínio na ação **Domínios autorizados**,
+que oferece mover os e-mails dele para a entrada.
 
 ## Conferir
 

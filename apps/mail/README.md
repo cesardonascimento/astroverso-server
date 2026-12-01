@@ -2,7 +2,7 @@
 
 O e-mail do Astroverso, em duas partes:
 
-- **Caixa de entrada para automações** (ex.: `inbox@<domínio>`): os e-mails que você encaminha do seu e-mail de
+- **Caixa de entrada para automações** (ex.: `inbox@server.<domínio>`, num subdomínio): os e-mails que você encaminha do seu e-mail de
   sempre chegam pela Cloudflare e ficam numa caixa IMAP local (Dovecot), lida pelas automações e pelo **Nextcloud
   Mail** (a conta aparece sozinha lá). Nenhuma porta fica aberta para a internet.
 - **Envio para qualquer app** pelo `kit.mail.send`, de qualquer máquina, pelo mesmo Worker da Cloudflare (só para
@@ -10,12 +10,15 @@ O e-mail do Astroverso, em duas partes:
 
 Uma máquina tem a **caixa**; as outras instalam o app no modo **só envio** (endereço e chave de envio).
 
+A caixa fica num subdomínio para deixar o domínio principal livre para uma caixa de e-mail de verdade, como a do
+Proton ([proton.md](docs/proton.md)).
+
 ## Como funciona
 
 ```
 seu e-mail (filtro que encaminha)
    ↓
-<caixa>                          Cloudflare Email Routing (domínio sem outro e-mail)
+<caixa>                          Cloudflare Email Routing (só no subdomínio da caixa)
    ↓
 Worker astroverso-mail           confere o remetente e grava o e-mail no KV astroverso-mail (e toca a "campainha")
    ↓  de 5 em 5 minutos, das 08:00 às 20:00 (astroverso-server-mail-fetch.timer), só lista o KV se a campainha tocou
@@ -52,7 +55,7 @@ destinatário não estiver confirmado, mostra um aviso e segue.
 | Pergunta | Padrão |
 |---|---|
 | Esta máquina | tem a caixa / só envia |
-| Endereço da caixa | `inbox@<domínio>` |
+| Endereço da caixa | `inbox@server.<domínio>` |
 | Domínios autorizados | (os de quem encaminha, ex.: `gmail.com`) |
 | Token da Cloudflare do app mail | (com o link para o passo a passo; conferido na API) |
 
@@ -93,6 +96,7 @@ o subdomínio `workers.dev` da conta (se faltava) e a regra do endereço.
 | Criar o token da Cloudflare do app mail (sete permissões) | O app mantém o Email Routing, o Worker e o KV pela API | [cloudflare.md](docs/cloudflare.md#criar-o-token) |
 | Confirmar os destinatários (clicar no link da Cloudflare) | A Cloudflare só entrega envios a endereços verificados | [cloudflare.md](docs/cloudflare.md#destinatários) |
 | Criar no seu e-mail o filtro que encaminha para a caixa | A caixa só recebe o que você encaminha | [encaminhamento.md](docs/encaminhamento.md) |
+| (Opcional) Caixa do Proton no domínio principal | Uma caixa de verdade, que recebe e envia para qualquer pessoa, fora da máquina | [proton.md](docs/proton.md) |
 
 ## Ações
 
@@ -103,6 +107,7 @@ o subdomínio `workers.dev` da conta (se faltava) e a regra do endereço.
 | Domínios autorizados | Adiciona e remove domínios e republica o Worker; ao adicionar, oferece mover da Quarentena os e-mails do domínio |
 | Destinatários de e-mail | Lista (confirmado ou aguardando), cadastra (a Cloudflare manda o link) e remove |
 | Reprocessar e-mails | Os e-mails escolhidos voltam à entrada como novos, para as automações lerem de novo. No Discord, `mail:reprocess-recent` faz isso com os dos últimos 30 dias (com confirmação) |
+| Trocar o endereço da caixa | Liga o Email Routing no endereço novo, move a regra, republica o Worker (novo remetente) e a caixa publicada (o Nextcloud Mail troca a conta); quando o domínio muda, oferece desligar o Email Routing do antigo |
 | Mostrar o endereço e a chave de envio | Para ligar outra máquina no modo só envio |
 | Limpar Workers e KV antigos da Cloudflare | Lista os da conta, menos os deste app, e apaga os marcados |
 | Enviar um e-mail de teste | Pelo `kit.mail`, para um destinatário confirmado (em qualquer modo) |
